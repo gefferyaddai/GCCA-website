@@ -1,0 +1,4 @@
+        <a class="news-chip<%= category ? '' : ' is-on' %>" href="/news#stories"<%- category ? '' : ' aria-current="true"' %>>All stories</a>
+<% categories.forEach((name) => { -%>
+        <a class="news-chip<%= name === category ? ' is-on' : '' %>" href="/news?category=<%= encodeURIComponent(name) %>#stories"<%- name === category ? ' aria-current="true"' : '' %>><%= name %></a>
+<% }); -%>

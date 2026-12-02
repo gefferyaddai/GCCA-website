@@ -1,0 +1,23 @@
+<%- include('partials/top', { title: 'Overview' }) %>
+    <h1>Welcome, <%= user.name.split(' ')[0] %></h1>
+    <div class="row">
+      <a class="btn btn--primary" href="/admin/events/new">Create event</a>
+      <a class="btn btn--primary" href="/admin/news/new">Write article</a>
+      <a class="btn btn--quiet" href="/admin/media">Upload image</a>
+      <a class="btn btn--quiet" href="/" target="_blank" rel="noopener">View website</a>
+    </div>
+    <dl class="stats">
+<% [['Upcoming events', stats.upcoming, '/admin/events?status=upcoming'], ['Published events', stats.published_events, '/admin/events?status=published'], ['Past events', stats.past, '/admin/events?status=past'], ['Published articles', stats.articles, '/admin/news?status=published'], ['Drafts', stats.drafts, '/admin/events?status=draft']].forEach(([label, value, href]) => { -%>
+      <a class="stat" href="<%= href %>"><dt><%= label %></dt><dd><%= value %></dd></a>
+<% }); -%>
+    </dl>
+    <section class="panel">
+      <h2>Recent activity</h2>
+<% if (!activity.length) { %><p>Nothing yet.</p><% } -%>
+      <ul class="activity">
+<% activity.forEach((item) => { -%>
+        <li><span><b><%= item.admin_name %></b> · <%= item.action %> <%= item.entity_type %> · <%= item.summary %></span><time><%= stamp(item.created_at) %></time></li>
+<% }); -%>
+      </ul>
+    </section>
+<%- include('partials/bottom') %>

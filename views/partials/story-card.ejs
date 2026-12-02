@@ -1,0 +1,22 @@
+<%
+/* Needs: article, index, kind ('grid', 'side' or 'hero'). */
+const url = '/news/' + article.slug;
+const hero = kind === 'hero';
+-%>
+<article class="story<%= kind === 'grid' ? '' : ' story--' + kind %> reveal" data-delay="<%= index % 3 %>">
+<% if (article.image) { -%>
+  <span class="story__media"><img src="<%= hero ? article.image.url : article.image.card_url %>" alt="<%= article.image_alt %>"<%- hero ? '' : ' loading="lazy"' %>></span>
+<% } else { -%>
+  <span class="story__media story__media--blank" aria-hidden="true"></span>
+<% } -%>
+  <div class="story__body">
+    <p class="story__meta"><span class="story__cat"><%= article.category || '' %></span><span class="story__date"><%= articleDate(article) %></span></p>
+    <<%= hero ? 'h2' : 'h3' %> class="story__title<%= hero ? ' story__title--hero' : '' %>"><a href="<%= url %>"><%= article.title %></a></<%= hero ? 'h2' : 'h3' %>>
+    <p class="story__blurb"><%= article.excerpt %></p>
+<% if (hero) { -%>
+    <p class="story__cta"><a class="btn btn--gold" href="<%= url %>">Read the story <svg class="btn__arrow" width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+<% } else { -%>
+    <a class="story__more" href="<%= url %>" aria-label="Read the full story: <%= article.title %>">Read the full story <svg width="17" height="17" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+<% } -%>
+  </div>
+</article>

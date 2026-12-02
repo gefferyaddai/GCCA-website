@@ -1,0 +1,18 @@
+<%- include('partials/top', { title: 'Settings' }) %>
+    <h1>Settings</h1>
+<% if (can('settings')) { -%>
+    <form class="panel fields" data-simple="/settings" data-method="PUT" data-done="Settings saved." novalidate>
+      <h2>Website</h2>
+      <div class="field" data-field="homeEvents"><label for="homeEvents">Events on the home page</label><input type="number" min="1" max="6" id="homeEvents" name="homeEvents" value="<%= settings.homeEvents %>"><p class="error"></p></div>
+      <div class="field" data-field="newsPerPage"><label for="newsPerPage">Stories per News page</label><input type="number" min="3" max="30" id="newsPerPage" name="newsPerPage" value="<%= settings.newsPerPage %>"><p class="error"></p></div>
+      <div class="field" data-field="contactEmail"><label for="contactEmail">Contact email on event pages</label><input type="email" id="contactEmail" name="contactEmail" value="<%= settings.contactEmail %>"><p class="error"></p></div>
+      <div class="field--full"><button class="btn btn--primary">Save settings</button></div>
+    </form>
+<% } -%>
+    <form class="panel fields" id="password" data-simple="/auth/password" data-method="POST" data-done="Password changed." novalidate>
+      <h2>Your password</h2>
+      <div class="field" data-field="current"><label for="current">Current password</label><input type="password" id="current" name="current" autocomplete="current-password"><p class="error"></p></div>
+      <div class="field" data-field="password"><label for="newPassword">New password <span class="hint">(at least 12 characters)</span></label><input type="password" id="newPassword" name="password" autocomplete="new-password"><p class="error"></p></div>
+      <div class="field--full"><button class="btn btn--primary">Change password</button></div>
+    </form>
+<%- include('partials/bottom') %>

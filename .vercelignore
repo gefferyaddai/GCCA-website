@@ -1,5 +1,5 @@
-# Vercel serves the repository root as the website, so anything uploaded is
-# public. These are internal and must not be.
+# Vercel serves only dist-site/, which scripts/build-public.js fills from a list
+# of public files. These are not needed for the build, so they stay out as well.
 #
 # When this file exists the Vercel CLI reads it INSTEAD of .gitignore, so the
 # entries from .gitignore have to be repeated here. Never remove the .env lines.
@@ -10,9 +10,13 @@ dist
 .cache
 .vercel
 
-# Only docs/seo: bylaws.html plans for a public docs/gcca-bylaws.pdf.
+dist-site
+uploads
+
+# Not all of docs: bylaws.html plans for a public docs/gcca-bylaws.pdf.
 /docs/seo
-/scripts
+/docs/admin
+/tests
 /apps-script
 /DEPLOY.md
 /.claude

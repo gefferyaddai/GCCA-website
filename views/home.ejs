@@ -275,10 +275,37 @@
         </a>
       </div>
 
-      <!-- The next three events, straight from events-data.js -->
-      <div class="card-grid card-grid--3" id="eventPreview"></div>
+      <!-- The next few published events, from the dashboard. -->
+      <div class="card-grid card-grid--3" id="eventPreview">
+<% events.forEach((event, index) => { -%>
+<%- include('partials/event-card', { event, index, past: false, hidden: false, href: registerHref(event) }) %>
+<% }); if (!events.length) { -%>
+        <p class="events-empty">Next season's schedule is on its way. Join the mailing list below to hear it first.</p>
+<% } -%>
+      </div>
     </div>
   </section>
+
+<% if (articles.length) { -%>
+  <!-- The newest published stories, from the dashboard. -->
+  <section class="section section--paper" id="latest-news">
+    <div class="shell">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">News and stories.</h2>
+        </div>
+        <a class="link-arrow" href="/news">See all news
+          <svg width="17" height="17" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </a>
+      </div>
+      <div class="story-grid">
+<% articles.forEach((article, index) => { -%>
+<%- include('partials/story-card', { article, index, kind: 'grid' }) %>
+<% }); -%>
+      </div>
+    </div>
+  </section>
+<% } -%>
 
   <!-- ========================================================
        Photo strip — a continuous band of the association's own photographs.
@@ -737,7 +764,7 @@
   <div class="footer__flagline" aria-hidden="true"></div>
 </footer>
 
-<script src="js/events-data.js" defer></script>
+<script>window.GCCA_EVENTS = <%- inlineJson(clientEvents) %>;</script>
 <script src="js/script.js" defer></script>
 
 <!-- Vercel Web Analytics. Served by Vercel itself from /_vercel/insights/ —

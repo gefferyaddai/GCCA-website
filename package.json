@@ -9,15 +9,21 @@
   "license": "",
   "author": "",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "webpack serve --open --config webpack.config.dev.js",
-    "build": "webpack --config webpack.config.prod.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "build": "node scripts/build-public.js",
+    "db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.js",
+    "db:import": "node --env-file-if-exists=.env scripts/db-import.js",
+    "admin:create": "node --env-file-if-exists=.env scripts/admin-create.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:browser": "playwright test",
     "seo:check": "node scripts/seo-check.js",
     "seo:print": "node scripts/seo-check.js --print"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "copy-webpack-plugin": "^11.0.0",
     "html-webpack-plugin": "^5.6.0",
+    "supertest": "^7.3.2",
     "vercel": "^58.4.4",
     "webpack": "^5.91.0",
     "webpack-cli": "^5.1.4",
@@ -25,6 +31,18 @@
     "webpack-merge": "^5.10.0"
   },
   "dependencies": {
-    "@vercel/analytics": "^2.0.1"
+    "@node-rs/argon2": "^2.2.2",
+    "@vercel/analytics": "^2.0.1",
+    "connect-pg-simple": "^10.0.0",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "quill": "2.0.2",
+    "sanitize-html": "^2.18.2",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   }
 }

@@ -1,0 +1,90 @@
+<%
+const v = (value) => (value === null || value === undefined ? '' : value);
+const on = (value) => (value ? ' checked' : '');
+const admission = event.adult_price === null ? 'tba' : event.adult_price > 0 ? 'paid' : 'free';
+const listId = 'categoryList';
+-%>
+<%- include('partials/top', { title: event.id ? 'Edit event' : 'New event', editor: true }) %>
+    <div class="row"><h1><%= event.id ? event.title : 'New event' %></h1><span class="badge badge--<%= event.status %>"><%= event.status %></span><% if (event.lifecycle === 'cancelled') { %><span class="badge badge--cancelled">cancelled</span><% } %></div>
+    <form id="contentForm" novalidate data-api="/events" data-page="/admin/events" data-id="<%= v(event.id) %>" data-version="<%= v(event.version) %>">
+      <fieldset class="plain"<%- locked ? ' disabled' : '' %>>
+      <section class="panel fields">
+        <h2>The basics</h2>
+        <div class="field field--full" data-field="title"><label for="title">Event name *</label><input id="title" name="title" maxlength="150" required value="<%= v(event.title) %>"><p class="error"></p></div>
+        <div class="field field--full" data-field="shortDescription"><label for="shortDescription">Short description * <span class="hint">(a sentence or two, shown on cards and in search results)</span></label><textarea id="shortDescription" name="shortDescription" rows="2" maxlength="400"><%= v(event.short_description) %></textarea><p class="error"></p></div>
+        <div class="field" data-field="category"><label for="category">Category</label><input id="category" name="category" list="<%= listId %>" maxlength="60" value="<%= v(event.category) %>"><datalist id="<%= listId %>"><% categories.forEach((name) => { %><option value="<%= name %>"></option><% }); %></datalist><p class="error"></p></div>
+        <div class="field" data-field="contact"><label for="contact">Contact <span class="hint">(blank uses the association's email)</span></label><input id="contact" name="contact" maxlength="300" value="<%= v(event.contact) %>"><p class="error"></p></div>
+        <div class="field field--full" data-field="descriptionHtml"><span class="label">Full description</span><div class="editor" data-editor="descriptionHtml"></div><textarea hidden data-editor-source="descriptionHtml"><%= v(event.description_html) %></textarea><p class="error"></p></div>
+      </section>
+
+      <section class="panel fields">
+        <h2>When and where</h2>
+        <p class="hint field--full">All times are Calgary time.</p>
+        <div class="field" data-field="startsAt"><label for="startsAt">Starts *</label><input type="datetime-local" id="startsAt" name="startsAt" value="<%= v(event.starts_local) %>"><p class="error"></p></div>
+        <div class="field" data-field="endsAt"><label for="endsAt">Ends</label><input type="datetime-local" id="endsAt" name="endsAt" value="<%= v(event.ends_local) %>"><p class="error"></p></div>
+        <div class="field field--full" data-field="timeNote"><label for="timeNote">Time in your own words <span class="hint">(optional, shown instead of the times above: “Dinner 4:00pm · Dance 7:30pm”)</span></label><input id="timeNote" name="timeNote" maxlength="200" value="<%= v(event.time_note) %>"><p class="error"></p></div>
+        <label class="check"><input type="checkbox" name="timeTbd"<%- on(event.time_tbd) %>> Don't show the clock times entered above</label>
+        <label class="check"><input type="checkbox" name="dateTbd"<%- on(event.date_tbd) %>> Only the month is known</label>
+        <label class="check"><input type="checkbox" name="tentative"<%- on(event.tentative) %>> The date could still change</label>
+        <label class="check"><input type="checkbox" name="onCall"<%- on(event.on_call) %>> No date; called as required (registration form only)</label>
+        <div class="field" data-field="venue"><label for="venue">Venue</label><input id="venue" name="venue" maxlength="200" value="<%= v(event.venue) %>"><p class="error"></p></div>
+        <div class="field" data-field="address"><label for="address">Address</label><input id="address" name="address" maxlength="300" value="<%= v(event.address) %>"><p class="error"></p></div>
+      </section>
+
+      <section class="panel fields">
+        <h2>Price and registration</h2>
+        <div class="field" data-field="admission"><label for="admission">Admission</label><select id="admission" name="admission"><% [['free', 'Free'], ['paid', 'Paid tickets'], ['tba', 'Price not announced yet']].forEach(([key, label]) => { %><option value="<%= key %>"<%- admission === key ? ' selected' : '' %>><%= label %></option><% }); %></select><p class="error"></p></div>
+        <div class="field" data-field="adultPrice" data-when-paid><label for="adultPrice">Adult ticket ($, whole dollars)</label><input type="number" min="0" step="1" id="adultPrice" name="adultPrice" value="<%= v(event.adult_price) %>"><p class="error"></p></div>
+        <div class="field" data-field="youthPrice" data-when-paid><label for="youthPrice">Child ticket ($)</label><input type="number" min="0" step="1" id="youthPrice" name="youthPrice" value="<%= v(event.youth_price) %>"><p class="error"></p></div>
+        <div class="field" data-field="registrationDeadline"><label for="registrationDeadline">Registration closes <span class="hint">(optional)</span></label><input type="datetime-local" id="registrationDeadline" name="registrationDeadline" value="<%= v(event.deadline_local) %>"><p class="error"></p></div>
+        <div class="field" data-field="capacity"><label for="capacity">Seats <span class="hint">(optional)</span></label><input type="number" min="1" id="capacity" name="capacity" value="<%= v(event.capacity) %>"><p class="hint">Shown to visitors. To refuse bookings once full, the limit must also be added to the Google Apps Script. Ask your website developer before relying on it.</p><p class="error"></p></div>
+        <div class="field" data-field="registrationUrl"><label for="registrationUrl">Register on another website <span class="hint">(blank uses our own form)</span></label><input type="url" id="registrationUrl" name="registrationUrl" maxlength="500" placeholder="https://" value="<%= v(event.registration_url) %>"><p class="error"></p></div>
+        <label class="check"><input type="checkbox" name="membersOnly"<%- on(event.members_only) %>> Members only</label>
+        <label class="check"><input type="checkbox" name="special"<%- on(event.special) %>> Special event (longer refund notice: 14 and 7 days)</label>
+        <details class="field--full">
+          <summary>Meals, ages and children's gifts</summary>
+          <div class="fields">
+            <div class="field" data-field="mealPrice"><label for="mealPrice">Optional meal at a meeting ($)</label><input type="number" min="0" step="1" id="mealPrice" name="mealPrice" value="<%= v(event.meal_price) %>"><p class="error"></p></div>
+            <div class="field" data-field="freeUnder"><label for="freeUnder">Children under this age eat free</label><input type="number" min="2" max="18" id="freeUnder" name="freeUnder" value="<%= v(event.free_under) %>"><p class="error"></p></div>
+            <div class="field" data-field="adultAges"><label for="adultAges">Adult ages <span class="hint">(blank means 18+)</span></label><input id="adultAges" name="adultAges" maxlength="40" value="<%= v(event.adult_ages) %>"><p class="error"></p></div>
+            <div class="field" data-field="youthAges"><label for="youthAges">Child ages <span class="hint">(blank means 2–17)</span></label><input id="youthAges" name="youthAges" maxlength="40" value="<%= v(event.youth_ages) %>"><p class="error"></p></div>
+            <label class="check"><input type="checkbox" name="childGifts"<%- on(event.child_gifts) %>> Ask for each child's name for a gift. <span class="hint">A new event also needs adding to the Google Apps Script.</span></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel fields">
+        <h2>Pictures</h2>
+<%- include('partials/image-field', { name: 'imageId', label: 'Cover image', image: event.image, multiple: false }) %>
+        <div class="field field--full" data-field="imageAlt"><label for="imageAlt">Describe the cover image <span class="hint">(for people who cannot see it)</span></label><input id="imageAlt" name="imageAlt" maxlength="400" value="<%= v(event.image_alt) %>"><p class="error"></p></div>
+<%- include('partials/image-field', { name: 'flyers', label: 'Flyers', image: event.flyers, multiple: true }) %>
+<%- include('partials/image-field', { name: 'gallery', label: 'More photographs', image: event.gallery, multiple: true }) %>
+      </section>
+
+      <section class="panel">
+        <h2>Schedule</h2>
+        <div data-rows="schedule">
+<% event.schedule.concat({ time: '', title: '' }).forEach((row) => { -%>
+          <div class="repeat"><input data-key="time" aria-label="Time" placeholder="4:00pm" maxlength="60" value="<%= row.time %>"><input data-key="title" aria-label="What happens" placeholder="Doors open" maxlength="300" value="<%= row.title %>"><button type="button" class="btn btn--quiet" data-row-remove aria-label="Remove row">×</button></div>
+<% }); -%>
+        </div>
+        <button class="btn btn--quiet" type="button" data-row-add="schedule">Add a line</button>
+        <h2>Frequently asked questions</h2>
+        <div data-rows="faqs">
+<% event.faqs.concat({ question: '', answer: '' }).forEach((row) => { -%>
+          <div class="repeat"><input data-key="question" aria-label="Question" placeholder="Is there parking?" maxlength="300" value="<%= row.question %>"><textarea data-key="answer" aria-label="Answer" placeholder="Yes, it is free." rows="2" maxlength="2000"><%= row.answer %></textarea><button type="button" class="btn btn--quiet" data-row-remove aria-label="Remove row">×</button></div>
+<% }); -%>
+        </div>
+        <button class="btn btn--quiet" type="button" data-row-add="faqs">Add a question</button>
+      </section>
+
+      <details class="panel"<%- event.recap_html || event.past ? ' open' : '' %>>
+        <summary>After the event: how it went</summary>
+        <div class="field" data-field="recapHtml"><div class="editor" data-editor="recapHtml"></div><textarea hidden data-editor-source="recapHtml"><%= v(event.recap_html) %></textarea><p class="error"></p></div>
+      </details>
+
+<%- include('partials/seo-fields', { item: event, slug, base: '/events/', summary: 'shortDescription' }) %>
+      </fieldset>
+<%- include('partials/form-actions', { item: event, pages: '/admin/events', publicBase: '/events/' }) %>
+    </form>
+<%- include('partials/bottom', { editor: true }) %>

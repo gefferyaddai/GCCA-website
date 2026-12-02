@@ -1,0 +1,30 @@
+  </main>
+</div>
+
+<dialog id="confirm" class="modal" aria-labelledby="confirmText">
+  <form method="dialog">
+    <p id="confirmText"></p>
+    <div class="row row--end">
+      <button class="btn btn--quiet" value="no">Go back</button>
+      <button class="btn btn--primary" value="yes" id="confirmYes">Continue</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="picker" class="modal modal--wide" aria-labelledby="pickerTitle">
+  <div class="row">
+    <h2 id="pickerTitle">Choose an image</h2>
+    <button class="btn btn--quiet" type="button" data-picker-close>Close</button>
+  </div>
+  <div class="row">
+    <input type="search" id="pickerSearch" placeholder="Search images" aria-label="Search images">
+    <label class="btn btn--primary">Upload new<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden data-upload="picker"></label>
+  </div>
+  <div class="media-grid" id="pickerGrid"></div>
+  <button class="btn btn--quiet" type="button" id="pickerMore" hidden>Show more</button>
+</dialog>
+
+<% if (locals.editor) { %><script src="/js/vendor/quill/quill.js"></script>
+<% } %><script src="/js/admin.js"></script>
+</body>
+</html>

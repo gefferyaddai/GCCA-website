@@ -44,7 +44,7 @@ const CONFIG = {
 
           When a processor is chosen, either set api.checkout to a Checkout
           Session endpoint, or paste one hosted payment link per event slug
-          below (the slug must match events-data.js).
+          below (the slug is the event's registration_key in the database).
        --------------------------------------------------------------------- */
     payments: {
         paymentLinks: {
@@ -669,8 +669,8 @@ function initFeedbackButton() {
 }
 
 /* ==========================================================================
-   The schedule — builds the upcoming list, the past archive, the home page
-   preview and the registration dropdown from events-data.js
+   The schedule — the server builds the event cards; this fills the registration
+   dropdown from window.GCCA_EVENTS and opens the past archive
    ========================================================================== */
 const esc = (value) => String(value == null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -703,32 +703,9 @@ function shortDate(ev) {
     return month + ' ' + date.getDate() + (ev.tentative ? '?' : '');
 }
 
-function longDate(ev) {
-    if (ev.onCall) return 'Called as required · date to be announced';
-    const date = parseDay(ev.date);
-    if (ev.dateTbd) {
-        return date.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) + ' · date to be confirmed';
-    }
-    const full = date.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-    /* A date the executive has picked but not yet locked in. Different from
-       dateTbd, where there is no day to show at all — here we show the day and
-       say plainly that it could still move. */
-    return full + (ev.tentative ? ' · tentative' : '');
-}
-
-const CTA_LABEL = { paid: 'Get tickets', free: 'Reserve a spot', tba: 'Register your interest' };
-
 // Events restricted to members carry the note in their name, so it travels with
 // the title everywhere it is shown — card, dropdown, and registration summary.
 const eventTitle = (ev) => ev.title + (ev.membersOnly ? ' (Members only)' : '');
-
-function eventTag(ev, past) {
-    if (past) return '<span class="tag tag--muted">Held</span>';
-    const pricing = eventPricing(ev);
-    if (pricing === 'paid') return '<span class="tag">Tickets ' + money(ev.adult) + '</span>';
-    if (pricing === 'free') return '<span class="tag tag--free">Free · RSVP</span>';
-    return '<span class="tag tag--gold">Cost TBD</span>';
-}
 
 /* The row of flyer thumbnails on a card.
 
@@ -749,88 +726,6 @@ function flyerFailed(img) {
     const strip = img.closest('[data-flyer-strip]');
     if (tile) tile.remove();
     if (strip && !strip.querySelector('.flyer-tile')) strip.remove();
-}
-
-function eventFlyersHTML(ev) {
-    const flyers = Array.isArray(ev.flyers) ? ev.flyers.filter(f => f && f.src) : [];
-    if (!flyers.length) return '';
-
-    const tiles = flyers.map(flyer =>
-        '<button class="flyer-tile" type="button" data-lightbox-tile>' +
-        '<img src="' + esc(flyer.src) + '" alt="' + esc(flyer.alt || (ev.title + ' flyer')) + '" loading="lazy"' +
-        ' onerror="flyerFailed(this)">' +
-        '<span class="flyer-tile__zoom" aria-hidden="true"><svg width="15" height="15"><use href="#i-expand"/></svg></span>' +
-        '</button>').join('');
-
-    return '<div class="event-flyers" data-lightbox data-flyer-strip>' +
-        '<p class="event-flyers__label">' + (flyers.length > 1 ? 'Flyers' : 'Flyer') + '</p>' +
-        '<div class="event-flyers__row">' + tiles + '</div>' +
-        '</div>';
-}
-
-/* The line on a card for events that feed the little ones free. Only the meal
-   at a meeting needs its price said out loud here — the ticket price of a
-   ticketed event is already on the card as a tag — so the meal is named when
-   there is one and left out when there is not. */
-function eventFreeUnderNote(ev) {
-    const under = Number(ev.freeUnder) || 0;
-    if (under < 2) return '';
-    const note = (under - 1) + ' and under eat free';
-    return Number(ev.meal) > 0 ? 'Meal ' + money(ev.meal) + ' · ' + note : note;
-}
-
-function eventCardHTML(ev, options) {
-    const opts = options || {};
-    const past = !!opts.past;
-    const date = parseDay(ev.date);
-    const where = [ev.venue, ev.address].filter(Boolean).join(', ');
-    // Nobody needs the price of a meal already eaten.
-    const freeNote = past ? '' : eventFreeUnderNote(ev);
-    const when = past
-        ? 'Held ' + longDate(ev)
-        : longDate(ev) + (ev.time ? ' · ' + ev.time : '');
-
-    const cta = past
-        ? '<p class="event-card__past-note">Thanks to everyone who came out.</p>'
-        : '<a class="link-arrow" href="' + esc(opts.href || '#register') + '" data-event-select="' + esc(ev.slug) + '" data-seats-cta="' + esc(ev.slug) + '">' +
-        esc(CTA_LABEL[eventPricing(ev)]) +
-        ' <svg width="17" height="17" aria-hidden="true"><use href="#i-arrow"/></svg></a>';
-
-    return '' +
-        /* Cards are built in JS, so they never picked up the data-delay that the
-           hand-written markup uses. Without it a row of three fades in as one
-           block. Cycling 0–2 across the row staggers them the way the rest of
-           the site does. */
-        '<article class="card event-card reveal' + (past ? ' event-card--past' : '') + '"' +
-        ' data-delay="' + ((opts.index || 0) % 3) + '"' +
-        (opts.hidden ? ' hidden' : '') + ' id="event-' + esc(ev.slug) + '">' +
-        '<div class="event-card__media">' +
-        '<span class="date-badge">' +
-        '<span class="date-badge__month">' + esc(date.toLocaleDateString('en-CA', { month: 'short' })) + '</span>' +
-        '<span class="date-badge__day' + (ev.dateTbd ? ' date-badge__day--tbd' : '') + '">' +
-        (ev.dateTbd ? 'TBD' : date.getDate()) + '</span>' +
-        '</span>' +
-        (ev.image
-            ? '<img src="' + esc(ev.image) + '" alt="' + esc(ev.title) + '" width="1200" height="800" loading="lazy">'
-            : '') +
-        '</div>' +
-        '<div class="event-card__body">' +
-        eventTag(ev, past) +
-        '<h3 class="event-card__title" style="margin-top:.6rem">' + esc(eventTitle(ev)) + '</h3>' +
-        '<p class="event-card__meta"><svg aria-hidden="true"><use href="#i-calendar"/></svg> ' + esc(when) + '</p>' +
-        (where ? '<p class="event-card__meta"><svg aria-hidden="true"><use href="#i-pin"/></svg> ' + esc(where) + '</p>' : '') +
-        (freeNote ? '<p class="event-card__meta"><svg aria-hidden="true"><use href="#i-ticket"/></svg> ' + esc(freeNote) + '</p>' : '') +
-        (!past && ev.capacity
-            ? '<p class="event-card__meta event-seats"><svg aria-hidden="true"><use href="#i-ticket"/></svg> ' +
-              '<span data-seats-for="' + esc(ev.slug) + '">Limited to ' + esc(ev.capacity) + ' seats</span></p>'
-            : '') +
-        '<p class="event-card__text">' + esc(ev.blurb) + '</p>' +
-        /* Flyers advertise something still to come, so they stay off the past
-           archive — nobody needs the poster for an event already held. */
-        (past ? '' : eventFlyersHTML(ev)) +
-        cta +
-        '</div>' +
-        '</article>';
 }
 
 function populateEventSelect(upcoming) {
@@ -866,115 +761,27 @@ function populateEventSelect(upcoming) {
     select.innerHTML = '<option value="">Choose an event</option>' + options;
 }
 
-/* Event listings for Google, which can show them as rich results ("Events in
-   Calgary"). Only events with a fixed, confirmed day are described: a month
-   placeholder (dateTbd) or an unconfirmed day (tentative) would be shown by
-   Google as a firm date, and a meeting called as needed has no date at all. */
-function injectEventSchema(upcoming) {
-    const site = 'https://gccacalgary.com/';
-    const listed = upcoming.filter(ev => ev.date && !ev.dateTbd && !ev.tentative && !ev.onCall);
-    if (!listed.length) return;
-
-    const events = listed.map(ev => {
-        const pricing = eventPricing(ev);
-        const item = {
-            '@type': 'Event',
-            name: eventTitle(ev),
-            startDate: ev.date,
-            endDate: ev.endsOn || ev.date,
-            description: ev.blurb,
-            url: site + 'events',
-            eventStatus: 'https://schema.org/EventScheduled',
-            eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-            location: {
-                '@type': 'Place',
-                name: ev.venue || 'Calgary',
-                address: ev.address || 'Calgary, AB, Canada'
-            },
-            organizer: { '@type': 'Organization', name: 'GCCA Calgary', url: site }
-        };
-        if (ev.image) item.image = [site + ev.image];
-        /* A price only once one is set; "cost TBD" events carry no offer. */
-        if (pricing !== 'tba') {
-            item.offers = {
-                '@type': 'Offer',
-                price: Number(ev.adult) || 0,
-                priceCurrency: 'CAD',
-                url: site + 'events#register',
-                availability: 'https://schema.org/InStock'
-            };
-        }
-        return item;
-    });
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': events });
-    document.head.appendChild(script);
-}
-
+/* The cards arrive in the page already built. window.GCCA_EVENTS holds only the
+   events open for registration, in the order the form should offer them. */
 function initEvents() {
-    const all = Array.isArray(window.GCCA_EVENTS) ? window.GCCA_EVENTS.slice() : [];
-    if (!all.length) return;
+    populateEventSelect(Array.isArray(window.GCCA_EVENTS) ? window.GCCA_EVENTS : []);
 
-    const byDateAsc  = (a, b) => parseDay(a.date) - parseDay(b.date);
-    const byDateDesc = (a, b) => parseDay(b.date) - parseDay(a.date);
+    const toggle = document.getElementById('pastToggle');
+    const cards = $$('#pastList .event-card');
+    const VISIBLE = 3;
+    if (!toggle || cards.length <= VISIBLE) return;
 
-    // Meetings called as needed sit outside the calendar — they are offered in
-    // the registration dropdown but never take up a card on the schedule.
-    const onCall    = all.filter(ev => ev.onCall);
-    const scheduled = all.filter(ev => !ev.onCall);
-
-    const upcoming = scheduled.filter(ev => !hasPassed(ev)).sort(byDateAsc);
-    const past     = scheduled.filter(hasPassed).sort(byDateDesc);
-
-    // Home page — the next three.
-    const preview = document.getElementById('eventPreview');
-    if (preview) {
-        preview.innerHTML = upcoming.length
-            ? upcoming.slice(0, 3).map((ev, index) =>
-                eventCardHTML(ev, { index, href: '/events?event=' + encodeURIComponent(ev.slug) + '#register' })).join('')
-            : '<p class="events-empty">Next season\'s schedule is on its way. Join the mailing list below to hear it first.</p>';
-    }
-
-    // Events page — everything.
-    const list = document.getElementById('upcomingList');
-    if (list) {
-        list.innerHTML = upcoming.map((ev, index) => eventCardHTML(ev, { index, href: '#register' })).join('');
-
-        const empty = document.getElementById('upcomingEmpty');
-        if (empty) empty.hidden = upcoming.length > 0;
-
-        const pastList = document.getElementById('pastList');
-        const pastSection = document.getElementById('past');
-        const toggle = document.getElementById('pastToggle');
-        const VISIBLE = 3;
-
-        if (pastList && pastSection && past.length) {
-            pastSection.hidden = false;
-            pastList.innerHTML = past.map((ev, index) =>
-                eventCardHTML(ev, { index, past: true, hidden: index >= VISIBLE })).join('');
-
-            if (toggle && past.length > VISIBLE) {
-                toggle.hidden = false;
-                toggle.textContent = 'Show all ' + past.length + ' past events';
-                toggle.addEventListener('click', () => {
-                    const hiddenCards = $$('#pastList .event-card[hidden]');
-                    if (hiddenCards.length) {
-                        hiddenCards.forEach(card => { card.hidden = false; card.classList.add('is-visible'); });
-                        toggle.textContent = 'Show fewer';
-                    } else {
-                        $$('#pastList .event-card').forEach((card, index) => { card.hidden = index >= VISIBLE; });
-                        toggle.textContent = 'Show all ' + past.length + ' past events';
-                        pastSection.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                    }
-                });
-            }
-        }
-
-        populateEventSelect(upcoming.concat(onCall));
-        injectEventSchema(upcoming);
-    }
+    toggle.hidden = false;
+    toggle.textContent = 'Show all ' + cards.length + ' past events';
+    toggle.addEventListener('click', () => {
+        const expand = cards.some(card => card.hidden);
+        cards.forEach((card, index) => {
+            card.hidden = !expand && index >= VISIBLE;
+            if (expand) card.classList.add('is-visible');
+        });
+        toggle.textContent = expand ? 'Show fewer' : 'Show all ' + cards.length + ' past events';
+        if (!expand) document.getElementById('past').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
 }
 
 /* ==========================================================================
@@ -1095,8 +902,8 @@ function initRegistration() {
     const setSaving = (value) => { saving = value; syncSubmit(); };
 
     /* The age bands beside the two quantity boxes. Most events use the standard
-       wording written into events.html, which is what we keep here to fall back
-       to; an event carrying `ages` in events-data.js replaces it while chosen. */
+       wording written into the events page, which is what we keep here to fall
+       back to; an event with its own `ages` replaces it while chosen. */
     const ageHints = {};
     $$('[data-age-hint]', form).forEach(el => {
         ageHints[el.dataset.ageHint] = { el: el, standard: el.textContent };
@@ -2373,7 +2180,8 @@ function announceSearchCount() {
     if (!out) return;
     const term = newsSearchTerm();
     if (!term) { out.textContent = ''; return; }
-    const found = $$('#newsList .news-card').length + $$('[data-story-grid] .story').length;
+    const stories = $('[data-story-grid]');
+    const found = $$('#newsList .news-card').length + (stories ? Number(stories.dataset.total) || 0 : 0);
     out.textContent = found === 0
         ? 'Nothing matches “' + term + '”.'
         : found + (found === 1 ? ' result' : ' results') + ' for “' + term + '”.';
@@ -2400,225 +2208,30 @@ function initNewsSearch() {
 /* ==========================================================================
    GCCA's own stories
 
-   Reads js/news-data.js. That file ships empty, so by default this draws
-   nothing and leaves the honest empty panel in place. It is written to work
-   the moment a real story is added, with no markup changes.
+   The server builds this section. Searching asks it for the same section again,
+   filtered, so results cover every story and not only the page on screen.
    ========================================================================== */
 function initStories() {
-    const grid = $('[data-story-grid]');
-    if (!grid) return;
+    const section = $('#stories');
+    if (!section) return;
+    let latest = 0;
 
-    const all = (window.GCCA_STORIES || []).slice()
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-
-    /* A stable handle for the reader to look each story up by. */
-    all.forEach((story, i) => { story.id = 'story-' + i; });
-
-    const lead = $('[data-story-lead]');
-    const empty = $('[data-stories-empty]');
-    const filters = $('[data-story-filters]');
-    const intro = $('[data-stories-intro]');
-
-    if (!all.length) {
-        grid.hidden = true;
-        if (lead) lead.hidden = true;
-        if (filters) filters.hidden = true;
-        if (empty) empty.hidden = false;
-        return;
-    }
-
-    let category = 'all';
-
-    const dateLabel = (iso) => {
-        const when = iso ? new Date(iso + 'T12:00:00') : null;
-        if (!when || isNaN(when)) return '';
-        return when.toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' });
-    };
-
-    const mediaFor = (story) => story.image
-        ? '<span class="story__media"><img src="' + esc(story.image) + '" alt="' +
-          esc(story.alt || '') + '" loading="lazy"></span>'
-        : '<span class="story__media story__media--blank" aria-hidden="true"></span>';
-
-    /* Titles carry raw entities from the data file (&amp;, &rsquo;), so they
-       are inserted as-is rather than escaped twice. */
-    const titleFor = (story) => {
-        if (!story.link) return story.title;
-        const external = /^https?:/i.test(story.link);
-        return '<a href="' + esc(story.link) + '"' +
-            (external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
-            story.title + '</a>';
-    };
-
-    const metaFor = (story) =>
-        '<p class="story__meta"><span class="story__cat">' + esc(story.category || '') +
-        '</span><span class="story__date">' + esc(dateLabel(story.date)) + '</span></p>';
-
-    /* The arrow only appears when there is a full story behind it — a
-       control that opens an empty panel is worse than no control. */
-    const moreFor = (story) => story.body && story.body.length
-        ? '<button class="story__more" type="button" data-open-story="' + esc(story.id) + '">' +
-          'Read the full story' +
-          '<svg width="17" height="17" aria-hidden="true"><use href="#i-arrow"/></svg></button>'
-        : '';
-
-    const card = (story, index) =>
-        '<article class="story reveal" data-delay="' + (index % 3) + '">' + mediaFor(story) +
-        '<div class="story__body">' + metaFor(story) +
-        '<h3 class="story__title">' + titleFor(story) + '</h3>' +
-        (story.blurb ? '<p class="story__blurb">' + story.blurb + '</p>' : '') +
-        moreFor(story) +
-        '</div></article>';
-
-    /* --- the lead block: one tall story, two wide ones beside it --------- */
-    if (lead) {
-        const hero = all.find(s => s.featured);
-        const side = all.filter(s => s.secondary).slice(0, 2);
-
-        if (hero) {
-            const sideCards = side.map(story =>
-                '<article class="story story--side reveal" data-delay="1">' + mediaFor(story) +
-                '<div class="story__body">' + metaFor(story) +
-                '<h3 class="story__title">' + titleFor(story) + '</h3>' +
-                (story.blurb ? '<p class="story__blurb">' + story.blurb + '</p>' : '') +
-                moreFor(story) +
-                '</div></article>').join('');
-
-            lead.innerHTML =
-                '<article class="story story--hero reveal">' + mediaFor(hero) +
-                '<div class="story__body">' + metaFor(hero) +
-                '<h2 class="story__title story__title--hero">' + titleFor(hero) + '</h2>' +
-                (hero.blurb ? '<p class="story__blurb">' + hero.blurb + '</p>' : '') +
-                (hero.body && hero.body.length
-                    ? '<p class="story__cta"><button class="btn btn--gold" type="button" data-open-story="' +
-                      esc(hero.id) + '">Read the story' +
-                      '<svg class="btn__arrow" width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg>' +
-                      '</button></p>'
-                    : '') +
-                '</div></article>' +
-                (sideCards ? '<div class="story-side">' + sideCards + '</div>' : '');
-            lead.hidden = false;
-            observeReveals(lead);
-        }
-    }
-
-    /* --- the grid below, everything that is not in the lead block -------- */
-    const rest = all.filter(s => !s.featured && !s.secondary);
-
-    const draw = () => {
+    STORIES_REDRAW = async () => {
+        const ticket = ++latest;
         const term = newsSearchTerm();
-        const pool = term ? all : rest;      /* searching looks at everything */
-        const shown = pool.filter(story => {
-            if (category !== 'all' && story.category !== category) return false;
-            if (!term) return true;
-            return (story.title + ' ' + (story.blurb || '') + ' ' + (story.category || ''))
-                .toLowerCase().includes(term);
-        });
-
-        grid.innerHTML = shown.map(card).join('');
-        grid.hidden = shown.length === 0;
-        if (empty) empty.hidden = shown.length > 0;
-        if (intro) intro.hidden = shown.length === 0;
-        /* The lead block is a curated top slot, not a search result. */
-        if (lead && !lead.hidden) lead.style.display = (term || category !== 'all') ? 'none' : '';
-        observeReveals(grid);
-        return shown.length;
-    };
-
-    const categories = [...new Set(all.map(s => s.category).filter(Boolean))];
-    if (filters && categories.length > 1) {
-        filters.innerHTML =
-            '<button class="news-chip is-on" type="button" data-cat="all">All stories</button>' +
-            categories.map(name =>
-                '<button class="news-chip" type="button" data-cat="' + esc(name) + '">' +
-                esc(name) + '</button>').join('');
-        filters.hidden = false;
-        filters.addEventListener('click', (event) => {
-            const chip = event.target.closest('.news-chip');
-            if (!chip) return;
-            category = chip.getAttribute('data-cat');
-            $$('.news-chip', filters).forEach(b => b.classList.toggle('is-on', b === chip));
-            draw();
+        const url = term ? '/news?q=' + encodeURIComponent(term) : window.location.pathname + window.location.search;
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            if (ticket !== latest) return;      /* a newer search has started */
+            section.innerHTML = page.getElementById('stories').innerHTML;
+            observeReveals(section);
             announceSearchCount();
-        });
-    }
-
-    STORIES_REDRAW = draw;
-    draw();
-    initStoryReader(all);
-}
-
-/* ==========================================================================
-   The full-story reader
-
-   A native <dialog>, so the browser owns the backdrop, the focus trap and
-   Escape. One dialog reused for every story rather than nine hidden copies
-   of the same markup sitting in the page.
-   ========================================================================== */
-function initStoryReader(stories) {
-    const box = $('#storyReader');
-    if (!box || typeof box.showModal !== 'function') return;
-
-    const media = $('.reader__media', box);
-    const blank = media ? media.getAttribute('src') : null;
-    const cat = $('[data-reader-cat]', box);
-    const date = $('[data-reader-date]', box);
-    const title = $('[data-reader-title]', box);
-    const body = $('[data-reader-body]', box);
-    let opener = null;
-
-    const dateLabel = (iso) => {
-        const when = iso ? new Date(iso + 'T12:00:00') : null;
-        if (!when || isNaN(when)) return '';
-        return when.toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' });
-    };
-
-    const open = (story, from) => {
-        opener = from || null;
-
-        if (media) {
-            if (story.image) {
-                media.src = story.image;
-                media.alt = story.alt || '';
-                media.hidden = false;
-            } else {
-                media.hidden = true;
-            }
+        } catch (error) {
+            console.warn('[GCCA] Could not search stories:', error);
         }
-        cat.textContent = story.category || '';
-        date.textContent = dateLabel(story.date);
-        title.innerHTML = story.title;
-        /* Paragraphs already carry their own inline markup from the data
-           file, so they are inserted rather than escaped. */
-        body.innerHTML = (story.body || [])
-            .map(part => /^\s*<(ul|ol|blockquote)/i.test(part) ? part : '<p>' + part + '</p>')
-            .join('');
-
-        box.showModal();
-        box.scrollTop = 0;
     };
-
-    document.addEventListener('click', (event) => {
-        const trigger = event.target.closest('[data-open-story]');
-        if (!trigger) return;
-        const story = stories.find(s => s.id === trigger.getAttribute('data-open-story'));
-        if (story) open(story, trigger);
-    });
-
-    $('[data-reader-close]', box).addEventListener('click', () => box.close());
-
-    /* Clicking the space around the article closes it. */
-    box.addEventListener('click', (event) => {
-        if (event.target === box) box.close();
-    });
-
-    box.addEventListener('close', () => {
-        if (media && blank) { media.src = blank; media.hidden = true; }
-        body.innerHTML = '';
-        /* Back to the card they came from, not the top of the page. */
-        if (opener && document.contains(opener)) opener.focus();
-        opener = null;
-    });
 }
 
 /* ==========================================================================

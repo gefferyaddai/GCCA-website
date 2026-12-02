@@ -1,0 +1,14 @@
+<% /* Needs: item, slug, base, summary (name of the field the description falls back to). */ -%>
+<details class="panel" id="seo">
+  <summary>Search engine settings <span class="hint">(optional; everything is filled in for you)</span></summary>
+  <div class="google" data-google data-base="<%= base %>" data-summary="<%= summary %>" data-slug="<%= item.slug || '' %>" aria-label="How this may look on Google">
+    <span data-google-url></span><b data-google-title></b><p data-google-text></p>
+  </div>
+  <div class="fields">
+    <div class="field" data-field="seoTitle"><label for="seoTitle">Title for search engines</label><input id="seoTitle" name="seoTitle" maxlength="120" value="<%= item.seo_title || '' %>"><p class="error"></p></div>
+    <div class="field" data-field="slug"><label for="slug">Web address <span class="hint">(leave blank for automatic)</span></label><input id="slug" name="slug" maxlength="80" value="<%= slug %>"><p class="error"></p></div>
+    <div class="field field--full" data-field="seoDescription"><label for="seoDescription">Description for search engines</label><textarea id="seoDescription" name="seoDescription" maxlength="320" rows="2"><%= item.seo_description || '' %></textarea><p class="error"></p></div>
+<%- include('image-field', { name: 'socialImageId', label: 'Image for Facebook and other social media', image: item.social_image, multiple: false }) %>
+    <label class="check"><input type="checkbox" name="noindex"<%- item.noindex ? ' checked' : '' %>> Hide this page from search engines</label>
+  </div>
+</details>

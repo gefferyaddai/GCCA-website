@@ -3,9 +3,13 @@
 # Useful .gitignore templates: https://github.com/github/gitignore
 node_modules
 dist
+dist-site
+uploads
+test-results
 .cache
 
 # Square keys and anything else secret — never commit these
 .env
 .env.*
+!.env.example
 .vercel

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sign in | GCCA dashboard</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="door">
+<main class="panel">
+  <img src="/assets/gcca-calgary-logo.webp" width="72" height="72" alt="">
+  <h1>GCCA dashboard</h1>
+  <form data-simple="/auth/login" data-method="POST" data-go="/admin" method="post" novalidate>
+    <div class="field" data-field="email"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="username" required autofocus><p class="error"></p></div>
+    <div class="field" data-field="password"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="current-password" required><p class="error"></p></div>
+    <button class="btn btn--primary">Sign in</button>
+  </form>
+  <p class="hint">Forgotten your password? Ask a Super Administrator for a new password link.</p>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+</main>
+<script src="/js/admin.js"></script>
+</body>
+</html>

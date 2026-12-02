@@ -1,0 +1,132 @@
+<%
+const cancelled = event.lifecycle === 'cancelled';
+const price = pricing(event);
+const time = timeText(event);
+const place = where(event);
+const note = freeUnderNote(event);
+-%>
+<!DOCTYPE html>
+<html lang="en-CA" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<%- head %>
+<%- include('../partials/head-common') %>
+</head>
+<body>
+<%- include('../partials/header') %>
+<main id="main">
+<% if (preview) { %><p class="cms-notice cms-notice--preview">Preview. Only signed-in administrators can see this page.</p><% } %>
+  <article class="section section--tight cms-page">
+    <div class="shell">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol><li><a href="/">Home</a></li><li><a href="/events">Events</a></li><li aria-current="page"><%= event.title %></li></ol>
+      </nav>
+
+<% if (cancelled) { -%>
+      <p class="cms-notice cms-notice--cancelled"><b>This event has been cancelled.</b> Registration is closed. Questions? Email <a href="mailto:<%= contactEmail %>"><%= contactEmail %></a>.</p>
+<% } else if (event.past) { -%>
+      <p class="cms-notice"><b>This event has ended.</b> Thank you to everyone who came out.</p>
+<% } -%>
+
+      <header class="cms-head">
+<% if (event.category) { %><p class="story__cat"><%= event.category %></p><% } %>
+        <h1><%= eventTitle(event) %></h1>
+        <p class="lede"><%= event.short_description %></p>
+      </header>
+
+<% if (event.image) { -%>
+      <img class="cms-cover" src="<%= event.image.url %>" alt="<%= event.image_alt || event.title %>" width="<%= event.image.width %>" height="<%= event.image.height %>" fetchpriority="high">
+<% } -%>
+
+<% const hasStory = event.recap_html || event.description_html || event.schedule.length || event.faqs.length || event.gallery.length; -%>
+      <div class="cms-layout<%= hasStory ? '' : ' cms-layout--brief' %>">
+        <div<%- hasStory ? '' : ' hidden' %>>
+<% if (event.recap_html) { -%>
+          <section class="cms-body"><h2>How it went</h2><%- event.recap_html %></section>
+<% } if (event.description_html) { -%>
+          <section class="cms-body"><h2>About this event</h2><%- event.description_html %></section>
+<% } if (event.schedule.length) { -%>
+          <section>
+            <h2>Schedule</h2>
+            <dl class="cms-schedule">
+<% event.schedule.forEach((row) => { -%>
+              <div><dt><%= row.time %></dt><dd><%= row.title %></dd></div>
+<% }); -%>
+            </dl>
+          </section>
+<% } if (event.faqs.length) { -%>
+          <section>
+            <h2>Good to know</h2>
+<% event.faqs.forEach((faq) => { -%>
+            <details class="cms-faq"><summary><%= faq.question %></summary><p><%= faq.answer %></p></details>
+<% }); -%>
+          </section>
+<% } if (event.gallery.length) { -%>
+          <section>
+            <h2>Photos</h2>
+            <div class="cms-gallery" data-lightbox>
+<% event.gallery.forEach((photo) => { -%>
+              <button type="button" data-lightbox-tile><img src="<%= photo.url %>" alt="<%= photo.alt || 'Photo from ' + event.title %>" width="<%= photo.width %>" height="<%= photo.height %>" loading="lazy"></button>
+<% }); -%>
+            </div>
+          </section>
+<% } -%>
+        </div>
+
+        <aside class="order-card" aria-label="Event details">
+          <p class="event-card__meta"><svg aria-hidden="true"><use href="#i-calendar"/></svg> <%= longDate(event) %></p>
+<% if (time) { -%>
+          <p class="event-card__meta"><svg aria-hidden="true"><use href="#i-calendar"/></svg> <%= time %></p>
+<% } if (place) { -%>
+          <p class="event-card__meta"><svg aria-hidden="true"><use href="#i-pin"/></svg> <%= place %></p>
+<% } -%>
+          <p class="event-card__meta"><svg aria-hidden="true"><use href="#i-ticket"/></svg>
+<% if (price === 'paid') { -%>
+            Adults<%= event.adult_ages ? ' (' + event.adult_ages + ')' : '' %> <%= money(event.adult_price) %> · Children<%= event.youth_ages ? ' (' + event.youth_ages + ')' : '' %> <%= event.youth_price ? money(event.youth_price) : 'free' %>
+<% } else { -%>
+            <%= price === 'free' ? 'Free' : 'Cost to be announced' %>
+<% } -%>
+          </p>
+<% if (note) { -%>
+          <p class="event-card__meta"><svg aria-hidden="true"><use href="#i-ticket"/></svg> <%= note %></p>
+<% } if (event.registration_open && event.capacity) { -%>
+          <p class="event-card__meta event-seats"><svg aria-hidden="true"><use href="#i-ticket"/></svg> <span data-seats-for="<%= event.registration_key %>">Limited to <%= event.capacity %> seats</span></p>
+<% } if (event.registration_open) { -%>
+<% if (event.registration_deadline) { -%>
+          <p class="event-card__meta">Register by <%= formatDate(event.registration_deadline, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) %></p>
+<% } -%>
+          <a class="btn btn--primary btn--block btn--lg" href="<%= registerHref(event) %>"<%- event.registration_url ? ' target="_blank" rel="noopener"' : ' data-seats-cta="' + event.registration_key + '"' %>><%= CTA[price] %> <svg class="btn__arrow" width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+<% } else if (!cancelled && !event.past && event.status === 'published') { -%>
+          <p class="event-card__past-note">Registration has closed.</p>
+<% } -%>
+<%- include('../partials/flyers', { event }) %>
+          <p class="form-footnote">Questions? <% if (event.contact) { %><%= event.contact %><% } else { %><a href="mailto:<%= contactEmail %>"><%= contactEmail %></a><% } %></p>
+        </aside>
+      </div>
+
+<%- include('../partials/share', { links: shareLinks('/events/' + event.slug, event.title) }) %>
+      <p><a class="link-arrow link-arrow--back" href="/events"><svg width="17" height="17" aria-hidden="true"><use href="#i-arrow-left"/></svg> All events</a></p>
+    </div>
+  </article>
+
+<% if (related.length) { -%>
+  <section class="section section--tight section--band">
+    <div class="shell">
+      <h2 class="section-title">Coming up next.</h2>
+      <div class="card-grid card-grid--3">
+<% related.forEach((item, index) => { -%>
+<%- include('../partials/event-card', { event: item, index, past: false, hidden: false, href: registerHref(item) }) %>
+<% }); -%>
+      </div>
+    </div>
+  </section>
+<% } -%>
+</main>
+<%- include('../partials/lightbox') %>
+<%- include('../partials/footer') %>
+<script>window.GCCA_EVENTS = <%- inlineJson([event].concat(related).map(clientEvent)) %>;</script>
+<script src="/js/script.js" defer></script>
+<script src="/_vercel/insights/script.js" defer></script>
+</body>
+</html>

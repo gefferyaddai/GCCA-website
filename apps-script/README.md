@@ -50,7 +50,7 @@ The tab is the count, so the executive can manage it directly:
 - **Someone registers by phone or at the door:** add a row. It takes seats.
 
 **Adding a limit to another event:** add it to `SEAT_LIMITS` with the event's
-exact tab name, set `capacity` on the event in `js/events-data.js`, and deploy a
+exact tab name, fill in **Seats** on the event in the dashboard, and deploy a
 new version. On an event with a price, a row marked *Awaiting payment* holds its
 seats until someone deletes it, even if that person never finishes paying.
 
@@ -65,8 +65,11 @@ each child's name and whether they're a boy or a girl. These land in a
 existed, the column is added the next time someone registers. Rows from before
 then have it blank.
 
-To use it for another event, add its slug to `GIFT_EVENTS`, set
-`childGifts: true` on it in `js/events-data.js`, and deploy a new version.
+To use it for another event, add its slug to `GIFT_EVENTS`, tick **Ask for each
+child's name for a gift** on it in the dashboard, and deploy a new version.
+
+The slug both lists need is the event's first web address (`registration_key` in
+the database). It stays the same even if the page's address is changed later.
 
 ---
 

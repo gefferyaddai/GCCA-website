@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { site, pages } = require('../lib/seo/config');
 const { absoluteUrl, renderHead } = require('../lib/seo/metadata');
+const { sitemapXml } = require('../server/services/seo.service');
 
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -70,10 +71,9 @@ for (const file of files) {
 }
 
 // Internal links: clean URL, known page, existing #anchor.
-const linkSources = { ...html, 'js/news-data.js': read('js/news-data.js') };
-for (const [file, text] of Object.entries(linkSources)) {
+for (const [file, text] of Object.entries(html)) {
   for (const [, href] of withoutComments(text).matchAll(/<a\b[^>]*\shref="([^"]+)"/g)) {
-    if (/^(https?:|mailto:|tel:)/.test(href) || href === '#') continue;
+    if (/^(https?:|mailto:|tel:|<%)/.test(href) || href === '#') continue;
     const [, linkPath, hash] = href.match(/^([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/);
     const target = linkPath === '' ? file : fileForPath[linkPath];
     if (!target) fail(file, `link to unknown or non-canonical path ${href}`);
@@ -81,8 +81,9 @@ for (const [file, text] of Object.entries(linkSources)) {
   }
 }
 
-// Sitemap and robots.txt.
-const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+// Sitemap and robots.txt. Published events and articles are added from the database;
+// tests/site.test.js covers those.
+const listed = [...sitemapXml([], []).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
 const expected = Object.values(pages).map((page) => absoluteUrl(page.path)).sort();
 if (listed.join() !== expected.join()) fail('sitemap.xml', 'URLs do not match the pages in config.js');
 if (!read('robots.txt').includes(`Sitemap: ${site.url}/sitemap.xml`)) fail('robots.txt', 'sitemap line is missing');

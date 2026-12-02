@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-CA" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<%- head %>
+<%- include('../partials/head-common') %>
+</head>
+<body>
+<%- include('../partials/header') %>
+<main id="main">
+<% if (preview) { %><p class="cms-notice cms-notice--preview">Preview. Only signed-in administrators can see this page.</p><% } %>
+  <article class="section section--tight cms-page">
+    <div class="shell">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol><li><a href="/">Home</a></li><li><a href="/news">News</a></li><li aria-current="page"><%= article.title %></li></ol>
+      </nav>
+
+      <header class="cms-head">
+<% if (article.category) { %><p class="story__cat"><%= article.category %></p><% } %>
+        <h1><%= article.title %></h1>
+        <p class="lede"><%= article.excerpt %></p>
+        <p class="cms-byline">
+<% if (article.author) { %>By <%= article.author %> · <% } %><% if (article.published_at) { %><time datetime="<%= new Date(article.published_at).toISOString() %>"><%= articleDate(article) %></time><% } else { %><%= articleDate(article) %><% } %> · <%= readingTime(article.content_html) %> min read
+        </p>
+      </header>
+
+<% if (article.image) { -%>
+      <img class="cms-cover" src="<%= article.image.url %>" alt="<%= article.image_alt %>" width="<%= article.image.width %>" height="<%= article.image.height %>" fetchpriority="high">
+<% } -%>
+
+      <div class="cms-article">
+<% if (headings.length >= 3) { -%>
+        <nav class="cms-toc" aria-label="In this article">
+          <p><b>In this article</b></p>
+          <ol>
+<% headings.forEach((heading) => { -%>
+            <li><a href="#<%= heading.id %>"><%= heading.text %></a></li>
+<% }); -%>
+          </ol>
+        </nav>
+<% } -%>
+        <div class="cms-body"><%- bodyHtml %></div>
+<% if (article.tags.length) { -%>
+        <p class="cms-tags"><% article.tags.forEach((tag) => { %><span class="tag"><%= tag %></span> <% }); %></p>
+<% } -%>
+<%- include('../partials/share', { links: shareLinks('/news/' + article.slug, article.title) }) %>
+        <p><a class="link-arrow link-arrow--back" href="/news"><svg width="17" height="17" aria-hidden="true"><use href="#i-arrow-left"/></svg> Return to News</a></p>
+      </div>
+    </div>
+  </article>
+
+<% if (related.length) { -%>
+  <section class="section section--tight section--band">
+    <div class="shell">
+      <h2 class="section-title">More stories.</h2>
+      <div class="story-grid">
+<% related.forEach((item, index) => { -%>
+<%- include('../partials/story-card', { article: item, index, kind: 'grid' }) %>
+<% }); -%>
+      </div>
+    </div>
+  </section>
+<% } -%>
+</main>
+<%- include('../partials/footer') %>
+<script src="/js/script.js" defer></script>
+<script src="/_vercel/insights/script.js" defer></script>
+</body>
+</html>

@@ -116,21 +116,29 @@
   </section>
 
   <!-- ========================================================
-       GCCA's own stories
-
-       Built from js/news-data.js — the only file to edit to publish, edit
-       or retire a story. If that array is emptied, the panel below takes
-       over and says so rather than leaving a blank section.
+       GCCA's own stories, published from the dashboard. The search box
+       above replaces this section with the server's answer.
        ======================================================== -->
   <section class="section section--band" id="stories">
     <div class="shell">
 
-      <!-- The lead story and the two beside it. Built by initStories() from
-           the entries flagged `featured` and `secondary`. -->
-      <div class="story-lead-grid" data-story-lead hidden></div>
-
-      <!-- Category chips, built from whatever categories the stories use. -->
-      <div class="news-filters" data-story-filters hidden></div>
+<% if (lead.hero) { -%>
+      <div class="story-lead-grid">
+<%- include('../partials/story-card', { article: lead.hero, index: 0, kind: 'hero' }) %>
+<% if (lead.side.length) { -%>
+        <div class="story-side">
+<% lead.side.forEach((article) => { -%>
+<%- include('../partials/story-card', { article, index: 1, kind: 'side' }) %>
+<% }); -%>
+        </div>
+<% } -%>
+      </div>
+<% } -%>
+<% if (categories.length > 1) { -%>
+      <nav class="news-filters" aria-label="Story categories">
+<%- include('../partials/story-filters') %>
+      </nav>
+<% } -%>
 
       <div class="section-head">
         <div class="reveal">
@@ -139,14 +147,18 @@
         </div>
       </div>
 
-      <div class="story-grid" data-story-grid hidden></div>
-
-      <!-- Shown when there is nothing to list, and when a search matches
-           nothing. Deliberately plain-spoken rather than a fake placeholder. -->
-      <div class="empty-note" data-stories-empty>
-        <p><b>No stories here yet.</b></p>
-        <p>GCCA Calgary is just getting started on writing these up. In the meantime the headlines from back home are below, and everything that is coming up is on the <a href="/events">events page</a>.</p>
+      <div class="story-grid" data-story-grid data-total="<%= total %>"<%- articles.length ? '' : ' hidden' %>>
+<% articles.forEach((article, index) => { -%>
+<%- include('../partials/story-card', { article, index, kind: 'grid' }) %>
+<% }); -%>
       </div>
+<% if (!articles.length && !lead.hero) { -%>
+      <div class="empty-note">
+        <p><b>No stories here yet.</b></p>
+        <p>The headlines from back home are below, and everything that is coming up is on the <a href="/events">events page</a>.</p>
+      </div>
+<% } -%>
+<%- include('../partials/pagination') %>
     </div>
   </section>
 
@@ -218,21 +230,6 @@
 
 </main>
 
-<!-- The full-story reader. Built empty; initStories() fills it when a card's
-     arrow is pressed. A native <dialog> so the browser handles the backdrop,
-     the focus trap and Escape. -->
-<dialog class="reader" id="storyReader" aria-labelledby="readerTitle">
-  <button class="reader__close" type="button" data-reader-close aria-label="Close story">
-    <svg width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg>
-  </button>
-  <article class="reader__inner">
-    <img class="reader__media" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" hidden>
-    <p class="reader__meta"><span data-reader-cat></span><span data-reader-date></span></p>
-    <h2 class="reader__title" id="readerTitle" data-reader-title></h2>
-    <div class="reader__body" data-reader-body></div>
-  </article>
-</dialog>
-
 <footer class="site-footer">
   <div class="shell">
     <div class="footer__grid">
@@ -298,7 +295,6 @@
   <div class="footer__flagline" aria-hidden="true"></div>
 </footer>
 
-<script src="js/news-data.js" defer></script>
 <script src="js/script.js" defer></script>
 </body>
 </html>

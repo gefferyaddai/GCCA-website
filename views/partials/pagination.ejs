@@ -1,0 +1,13 @@
+<% if (pageCount > 1) {
+const link = (n) => '/news?' + new URLSearchParams({ ...(category && { category }), ...(search && { q: search }), ...(n > 1 && { page: n }) }) + '#stories';
+-%>
+      <nav class="story-pages" aria-label="More stories">
+<% if (page > 1) { -%>
+        <a class="link-arrow link-arrow--back" rel="prev" href="<%= link(page - 1) %>"><svg width="17" height="17" aria-hidden="true"><use href="#i-arrow-left"/></svg> Newer</a>
+<% } -%>
+        <span>Page <%= page %> of <%= pageCount %></span>
+<% if (page < pageCount) { -%>
+        <a class="link-arrow" rel="next" href="<%= link(page + 1) %>">Older <svg width="17" height="17" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+<% } -%>
+      </nav>
+<% } -%>

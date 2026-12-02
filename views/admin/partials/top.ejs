@@ -1,0 +1,46 @@
+<%
+const links = [
+  ['overview', '/admin', 'Overview'], ['events', '/admin/events', 'Events'], ['news', '/admin/news', 'News & Blog'],
+  ['media', '/admin/media', 'Media Library'], ['users', '/admin/users', 'Administrators'], ['settings', '/admin/settings', 'Settings'],
+].filter(([key]) => key !== 'users' || can('users'));
+-%>
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="csrf" content="<%= csrf %>">
+  <title><%= title %> | GCCA dashboard</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<% if (locals.editor) { %>  <link rel="stylesheet" href="/js/vendor/quill/quill.snow.css">
+<% } %>  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<aside class="side" id="side">
+  <a class="side__brand" href="/admin"><img src="/assets/gcca-calgary-logo.webp" width="40" height="40" alt=""><span>GCCA Calgary</span></a>
+  <nav aria-label="Dashboard">
+<% links.forEach(([key, href, label]) => { -%>
+    <a href="<%= href %>" title="<%= label %>"<%- key === section ? ' aria-current="page"' : '' %>><span class="side__initial" aria-hidden="true"><%= label[0] %></span><span class="side__label"><%= label %></span></a>
+<% }); -%>
+  </nav>
+</aside>
+<div class="frame">
+  <header class="bar">
+    <button class="btn btn--quiet" type="button" id="sideToggle" aria-controls="side" aria-expanded="true">Menu</button>
+    <span class="bar__space"></span>
+    <a class="btn btn--quiet" href="/" target="_blank" rel="noopener">View website</a>
+    <details class="profile">
+      <summary><%= user.name %></summary>
+      <div>
+        <p><b><%= user.name %></b><br><%= user.email %><br><%= roles[user.role].label %></p>
+        <a href="/admin/settings#password">Change password</a>
+        <button type="button" class="btn btn--quiet" id="logout">Log out</button>
+      </div>
+    </details>
+  </header>
+  <main id="main">
+    <div id="busy" class="busy" hidden role="status">Working…</div>
+    <div id="toasts" class="toasts" role="status" aria-live="polite"></div>

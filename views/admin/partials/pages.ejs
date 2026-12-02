@@ -1,0 +1,10 @@
+<%
+const pageCount = Math.ceil(list.total / list.pageSize);
+const link = (n) => '?' + new URLSearchParams({ ...Object.fromEntries(Object.entries(state).filter(([, v]) => v)), page: n });
+if (pageCount > 1) { -%>
+    <nav class="row" aria-label="Pages">
+<% if (state.page > 1) { %><a class="btn btn--quiet" href="<%= link(state.page - 1) %>">Previous</a><% } %>
+      <span>Page <%= state.page %> of <%= pageCount %></span>
+<% if (state.page < pageCount) { %><a class="btn btn--quiet" href="<%= link(state.page + 1) %>">Next</a><% } %>
+    </nav>
+<% } -%>

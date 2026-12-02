@@ -143,25 +143,25 @@
         </a>
       </div>
 
-      <!-- Cards are built from events-data.js. Edit that file, not this one. -->
-      <div class="card-grid card-grid--3" id="upcomingList"></div>
-
-      <p class="events-empty" id="upcomingEmpty" hidden>
+      <!-- Published events, from the dashboard. -->
+      <div class="card-grid card-grid--3" id="upcomingList">
+<% upcoming.forEach((event, index) => { -%>
+<%- include('../partials/event-card', { event, index, past: false, hidden: false, href: event.registration_url || '#register' }) %>
+<% }); -%>
+      </div>
+<% if (!upcoming.length) { -%>
+      <p class="events-empty">
         Next season's schedule is being put together. Join the mailing list below and
         you'll hear about it first.
       </p>
-
-      <noscript>
-        <p class="events-empty">The full schedule needs JavaScript to display.
-          Email <a href="mailto:gccacalgary@gmail.com">gccacalgary@gmail.com</a> and we'll send it to you.</p>
-      </noscript>
+<% } -%>
     </div>
   </section>
 
   <!-- ========================================================
        Past events — filled automatically once a date goes by
        ======================================================== -->
-  <section class="section section--tight" id="past" hidden>
+  <section class="section section--tight" id="past"<%- past.length ? '' : ' hidden' %>>
     <div class="shell">
       <div class="section-head">
         <div>
@@ -169,7 +169,11 @@
           <p class="section-intro">Thanks to everyone who came out. Photos from these go up on our social channels.</p>
         </div>
       </div>
-      <div class="card-grid card-grid--3" id="pastList"></div>
+      <div class="card-grid card-grid--3" id="pastList">
+<% past.forEach((event, index) => { -%>
+<%- include('../partials/event-card', { event, index, past: true, hidden: index >= 3, href: '' }) %>
+<% }); -%>
+      </div>
       <p style="margin-top:26px">
         <button class="btn btn--ghost" type="button" id="pastToggle" hidden>Show all past events</button>
       </p>
@@ -514,7 +518,7 @@
   <div class="footer__flagline" aria-hidden="true"></div>
 </footer>
 
-<script src="js/events-data.js" defer></script>
+<script>window.GCCA_EVENTS = <%- inlineJson(clientEvents) %>;</script>
 <script src="js/script.js" defer></script>
 
 <!-- Vercel Web Analytics — served by Vercel, not a file in this repo. See the

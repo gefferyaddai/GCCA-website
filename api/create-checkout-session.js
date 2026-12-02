@@ -37,26 +37,26 @@ const FEE_PERCENT = 0.028;
 const FEE_FIXED_CENTS = 30;
 const PASS_ON_FEE = true;
 
-/* Ticket prices, in dollars. Keep the slugs and numbers identical to
-   js/events-data.js — these are the ones that actually charge.
+const { forCheckout } = require('../server/services/event.service');
 
-   `youthLabel` is only for events whose child band is not the standard 2–17;
-   it names the band on the receipt line. Keep it matching the `ages.youth`
-   for the same slug in js/events-data.js. */
-const EVENTS = {
-    'stampede-golf-bbq':             { name: 'Stampede Golf & BBQ',                             adult: 0,  youth: 0 },
-    'carifest':                      { name: 'Carifest (parade costume)',                       adult: 50, youth: 30 },
-    'rgm-september':                 { name: "Members' RGM & Games Night (September)",          adult: 0,  youth: 0, meal: 5 },
-    'caribbean-sports-day':          { name: 'Caribbean Sports Day',                            adult: 0,  youth: 0 },
-    'taste-of-guyana':               { name: 'Taste of Guyana',                                 adult: 25, youth: 20, youthLabel: '6–18' },
-    'family-christmas-party':        { name: 'Family Christmas Party',                          adult: 0,  youth: 0 },
-    'bowling-pizza-party':           { name: 'Bowling & Pizza Party',                           adult: 0,  youth: 0 },
-    'rgm-games-night':               { name: "Members' Regular General Meeting & Games Night",  adult: 0,  youth: 0, meal: 5 },
-    'volunteer-appreciation-dinner': { name: 'Volunteer Appreciation Dinner',                   adult: 0,  youth: 0 },
-    'agm-election':                  { name: 'Annual General Meeting & Election',               adult: 0,  youth: 0, meal: 5 },
-    'independence-gala':             { name: 'Independence Dinner & Dance Gala',                adult: 0,  youth: 0 },
-    'special-general-meeting':       { name: 'Special General Meeting',                         adult: 0,  youth: 0, meal: 5 }
-};
+/* Ticket prices come from the event in the database, the same record the pages
+   are built from, so what is shown and what is charged cannot differ. Only a
+   published event that is still taking registrations can be paid for. */
+async function findEvent(slug) {
+    const event = typeof slug === 'string' ? await forCheckout(slug) : null;
+    if (!event) throw new CheckoutError('Unknown event.');
+    if (!event.registration_open) throw new CheckoutError('Registration for this event is closed.');
+    return {
+        name: event.title,
+        adult: event.adult_price || 0,
+        youth: event.youth_price || 0,
+        meal: event.meal_price || 0,
+        youthLabel: event.youth_ages
+    };
+}
+
+/* A problem with the request, safe to describe to the visitor. */
+class CheckoutError extends Error {}
 
 /* Membership categories. Keep in step with the fee tiers on the home page and
    with Article 3 of the by-laws. */
@@ -93,26 +93,25 @@ function lineItem(name, quantity, dollars) {
 
 /* Everything the checkout page needs, worked out from the slug and quantities
    only. Returns null when there is nothing chargeable. */
-function buildOrder(body) {
+async function buildOrder(body) {
     const items = [];
     let label = '';
 
     if (body.type === 'membership') {
-        const category = MEMBERSHIPS[body.category];
-        if (!category) throw new Error('Unknown membership category.');
+        const category = Object.hasOwn(MEMBERSHIPS, body.category) ? MEMBERSHIPS[body.category] : null;
+        if (!category) throw new CheckoutError('Unknown membership category.');
         if (category.fee <= 0) return null;
 
         label = category.name;
         items.push(lineItem(category.name + ' — ' + (body.membershipYear || 'current year'), 1, category.fee));
 
     } else if (body.type === 'registration') {
-        const event = EVENTS[body.eventSlug];
-        if (!event) throw new Error('Unknown event.');
+        const event = await findEvent(body.eventSlug);
 
         const adults = whole(body.adults, 20);
         const youth  = whole(body.youth, 20);
         const meals  = whole(body.meals, 40);
-        if (adults + youth < 1) throw new Error('Add at least one ticket.');
+        if (adults + youth < 1) throw new CheckoutError('Add at least one ticket.');
 
         label = event.name;
         if (adults > 0 && event.adult > 0) items.push(lineItem(event.name + ' — adult admission', adults, event.adult));
@@ -120,7 +119,7 @@ function buildOrder(body) {
         if (meals  > 0 && event.meal  > 0) items.push(lineItem(event.name + ' — meal', meals, event.meal));
 
     } else {
-        throw new Error('Unrecognised checkout type.');
+        throw new CheckoutError('Unrecognised checkout type.');
     }
 
     if (!items.length) return null;
@@ -161,17 +160,19 @@ module.exports = async function handler(req, res) {
 
     let order;
     try {
-        order = buildOrder(body);
+        order = await buildOrder(body);
     } catch (error) {
-        return res.status(400).json({ error: error.message });
+        if (error instanceof CheckoutError) return res.status(400).json({ error: error.message });
+        console.error('[checkout] could not read the event:', error);
+        return res.status(503).json({ error: 'Could not start checkout.' });
     }
     if (!order) return res.status(400).json({ error: 'There is nothing to pay for.' });
 
     /* Where Square sends people afterwards. Membership lives on the home page,
        registrations on the events page. */
     const back = body.type === 'membership'
-        ? site + '/index.html?membership=success#membership'
-        : site + '/events.html?registration=success#register';
+        ? site + '/?membership=success#membership'
+        : site + '/events?registration=success#register';
 
     /* Square is fussy about buyer_email — it rejects addresses whose domain it
        does not like, example.com among them. Pre-filling the email is only a

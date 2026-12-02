@@ -1,0 +1,12 @@
+<% /* Needs: name, label, image, multiple (then image is a list). */
+const chosen = (multiple ? image : [image]).filter(Boolean); -%>
+<div class="field field--full" data-field="<%= name %>">
+  <span class="label"><%= label %></span>
+  <div class="picked" data-images="<%= name %>"<%- multiple ? ' data-multiple' : '' %>>
+<% chosen.forEach((item) => { -%>
+    <figure data-id="<%= item.id %>"><img src="<%= item.card_url %>" alt="<%= item.alt %>"><button type="button" data-remove aria-label="Remove this image">×</button></figure>
+<% }); -%>
+  </div>
+  <button class="btn btn--quiet" type="button" data-pick="<%= name %>"><%= multiple ? 'Add image' : 'Choose image' %></button>
+  <p class="error"></p>
+</div>

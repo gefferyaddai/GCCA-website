@@ -1,0 +1,27 @@
+<% /* Needs: item, api, pages ('/admin/events' or '/admin/news'), publicBase. */
+const saved = Boolean(item.id); -%>
+<div class="actions">
+<% if (locked) { -%>
+  <p>This is live, so only a Content Administrator can change it.</p>
+<% } else { -%>
+  <button class="btn <%= item.status === 'draft' && can('publish') ? 'btn--quiet' : 'btn--primary' %>" type="submit"><%= item.status === 'draft' ? 'Save draft' : 'Update' %></button>
+<% if (can('publish') && item.status !== 'published') { -%>
+  <button class="btn btn--primary" type="button" data-save-then="publish"><%= item.status === 'archived' ? 'Publish again' : 'Publish' %></button>
+<% } -%>
+<% } -%>
+<% if (saved) { -%>
+  <a class="btn btn--quiet" href="<%= pages %>/<%= item.id %>/preview" target="_blank" rel="noopener" data-preview>Preview</a>
+<% if (item.status === 'published') { -%>
+  <a class="btn btn--quiet" href="<%= publicBase + item.slug %>" target="_blank" rel="noopener">View live page</a>
+<% } if (can('publish')) { if (item.status === 'published') { -%>
+  <button class="btn btn--quiet" type="button" data-act="unpublish" data-confirm="Take this page off the website? It becomes a draft.">Unpublish</button>
+<% if (item.lifecycle === 'scheduled') { -%>
+  <button class="btn btn--quiet" type="button" data-act="cancel" data-confirm="Mark this event as cancelled? Its page stays up with a notice, and registration closes.">Cancel event</button>
+<% } } if (item.lifecycle === 'cancelled') { -%>
+  <button class="btn btn--quiet" type="button" data-act="reinstate" data-confirm="Bring this event back and reopen registration?">Undo cancellation</button>
+<% } if (item.status !== 'archived') { -%>
+  <button class="btn btn--quiet" type="button" data-act="archive" data-confirm="Archive this? It comes off the website but is kept here.">Archive</button>
+<% } } } else { -%>
+  <button class="btn btn--quiet" type="button" data-save-then="preview">Preview</button>
+<% } -%>
+</div>

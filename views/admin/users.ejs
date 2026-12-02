@@ -1,0 +1,35 @@
+<%- include('partials/top', { title: 'Administrators' }) %>
+    <h1>Administrators</h1>
+    <section class="panel">
+      <h2>Add someone</h2>
+      <form class="fields" id="newUser" novalidate>
+        <div class="field" data-field="name"><label for="name">Name</label><input id="name" name="name" maxlength="120"><p class="error"></p></div>
+        <div class="field" data-field="email"><label for="email">Email</label><input id="email" name="email" type="email"><p class="error"></p></div>
+        <div class="field" data-field="role"><label for="role">Role</label><select id="role" name="role"><% ['editor', 'content', 'super'].forEach((key) => { %><option value="<%= key %>"><%= roles[key].label %></option><% }); %></select><p class="error"></p></div>
+        <div class="field"><span class="label">&nbsp;</span><button class="btn btn--primary">Create account</button></div>
+      </form>
+      <p class="hint"><b>Editor:</b> writes drafts and uploads images. <b>Content Administrator:</b> also publishes. <b>Super Administrator:</b> also manages accounts and settings.</p>
+      <div id="linkBox" class="notice" hidden><p>Send this link to <b data-link-name></b> privately. It works once, for 24 hours, and is not shown again.</p><input readonly aria-label="Password link"><button type="button" class="btn btn--quiet" data-copy>Copy link</button></div>
+    </section>
+    <table class="table">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last signed in</th><th>Account</th><th><span class="vh">Actions</span></th></tr></thead>
+      <tbody>
+<% people.forEach((person) => { -%>
+        <tr>
+          <td data-label="Name"><b><%= person.name %></b></td>
+          <td data-label="Email"><%= person.email %></td>
+          <td data-label="Role"><select data-role="<%= person.id %>" aria-label="Role of <%= person.name %>"><% Object.keys(roles).forEach((key) => { %><option value="<%= key %>"<%- key === person.role ? ' selected' : '' %>><%= roles[key].label %></option><% }); %></select></td>
+          <td data-label="Signed in"><%= stamp(person.last_login_at) %></td>
+          <td data-label="Account"><span class="badge badge--<%= person.active ? 'published' : 'archived' %>"><%= !person.active ? 'off' : person.ready ? 'active' : 'no password yet' %></span></td>
+          <td class="table__actions">
+<% if (person.active) { -%>
+            <button type="button" data-reset="<%= person.id %>" data-name="<%= person.name %>">Password link</button>
+<% } if (person.id !== user.id) { -%>
+            <button type="button" data-active="<%= person.id %>" data-to="<%= !person.active %>" data-confirm="<%= person.active ? 'Turn off this account? ' + person.name + ' is signed out straight away.' : 'Turn this account back on?' %>"><%= person.active ? 'Turn off' : 'Turn on' %></button>
+<% } -%>
+          </td>
+        </tr>
+<% }); -%>
+      </tbody>
+    </table>
+<%- include('partials/bottom') %>

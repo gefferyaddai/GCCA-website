@@ -1,0 +1,10 @@
+<% if (event.flyers.length) { -%>
+<div class="event-flyers" data-lightbox data-flyer-strip>
+  <p class="event-flyers__label"><%= event.flyers.length > 1 ? 'Flyers' : 'Flyer' %></p>
+  <div class="event-flyers__row">
+<% event.flyers.forEach((flyer) => { -%>
+    <button class="flyer-tile" type="button" data-lightbox-tile><img src="<%= flyer.url %>" alt="<%= flyer.alt || event.title + ' flyer' %>" loading="lazy" onerror="flyerFailed(this)"><span class="flyer-tile__zoom" aria-hidden="true"><svg width="15" height="15"><use href="#i-expand"/></svg></span></button>
+<% }); -%>
+  </div>
+</div>
+<% } -%>

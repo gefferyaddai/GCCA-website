@@ -1,0 +1,36 @@
+<%- include('partials/top', { title: 'Events' }) %>
+    <div class="row"><h1>Events</h1><a class="btn btn--primary" href="/admin/events/new">Create event</a></div>
+    <form class="filters" method="get">
+      <input type="search" name="search" value="<%= state.search %>" placeholder="Search by name or venue" aria-label="Search">
+      <select name="status" aria-label="Show">
+<% [['', 'All but archived'], ['upcoming', 'Upcoming'], ['past', 'Past'], ['published', 'Published'], ['draft', 'Drafts'], ['cancelled', 'Cancelled'], ['archived', 'Archived']].forEach(([value, label]) => { -%>
+        <option value="<%= value %>"<%- state.status === value ? ' selected' : '' %>><%= label %></option>
+<% }); -%>
+      </select>
+      <select name="sort" aria-label="Sort by">
+<% [['date', 'Event date'], ['title', 'Name'], ['updated', 'Last changed']].forEach(([value, label]) => { -%>
+        <option value="<%= value %>"<%- state.sort === value ? ' selected' : '' %>><%= label %></option>
+<% }); -%>
+      </select>
+      <button class="btn btn--quiet">Apply</button>
+    </form>
+<% if (!list.items.length) { %><p class="panel">No events match.</p><% } else { -%>
+    <table class="table">
+      <thead><tr><th><span class="vh">Image</span></th><th>Event</th><th>Date</th><th>Location</th><th>Status</th><th>Last changed</th><th><span class="vh">Actions</span></th></tr></thead>
+      <tbody>
+<% list.items.forEach((event) => { -%>
+        <tr>
+          <td><% if (event.thumb) { %><img class="thumb" src="<%= event.thumb %>" alt="" loading="lazy"><% } %></td>
+          <td data-label="Event"><a href="/admin/events/<%= event.id %>/edit"><b><%= event.title %></b></a></td>
+          <td data-label="Date"><%= event.on_call ? 'As required' : day(event.starts_at) %><%= event.date_tbd ? ' (TBD)' : '' %></td>
+          <td data-label="Location"><%= event.venue || '—' %></td>
+          <td data-label="Status"><span class="badge badge--<%= event.status %>"><%= event.status %></span><% if (event.lifecycle === 'cancelled') { %> <span class="badge badge--cancelled">cancelled</span><% } else if (event.past) { %> <span class="badge">past</span><% } %></td>
+          <td data-label="Changed"><%= stamp(event.updated_at) %></td>
+          <td class="table__actions"><a href="/admin/events/<%= event.id %>/edit">Edit</a> <a href="/admin/events/<%= event.id %>/preview" target="_blank" rel="noopener">Preview</a><% if (can('publish') && event.status !== 'archived') { %> <button type="button" data-api-act="/events/<%= event.id %>/archive" data-confirm="Archive “<%= event.title %>”? It comes off the website but is kept here.">Archive</button><% } %></td>
+        </tr>
+<% }); -%>
+      </tbody>
+    </table>
+<% } -%>
+<%- include('partials/pages') %>
+<%- include('partials/bottom') %>

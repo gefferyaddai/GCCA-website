@@ -1,0 +1,28 @@
+<% const v = (value) => (value === null || value === undefined ? '' : value); -%>
+<%- include('partials/top', { title: article.id ? 'Edit article' : 'New article', editor: true }) %>
+    <div class="row"><h1><%= article.id ? article.title : 'New article' %></h1><span class="badge badge--<%= article.status %>"><%= article.status %></span></div>
+    <form id="contentForm" novalidate data-api="/articles" data-page="/admin/news" data-id="<%= v(article.id) %>" data-version="<%= v(article.version) %>">
+      <fieldset class="plain"<%- locked ? ' disabled' : '' %>>
+      <section class="panel fields">
+        <div class="field field--full" data-field="title"><label for="title">Title *</label><input id="title" name="title" maxlength="200" required value="<%= v(article.title) %>"><p class="error"></p></div>
+        <div class="field field--full" data-field="excerpt"><label for="excerpt">Short excerpt * <span class="hint">(a line or two, shown on cards and in search results)</span></label><textarea id="excerpt" name="excerpt" rows="2" maxlength="500"><%= v(article.excerpt) %></textarea><p class="error"></p></div>
+        <div class="field field--full" data-field="contentHtml"><span class="label">Article *</span><div class="editor" data-editor="contentHtml"></div><textarea hidden data-editor-source="contentHtml"><%= v(article.content_html) %></textarea><p class="error"></p></div>
+      </section>
+      <section class="panel fields">
+        <h2>Featured image</h2>
+<%- include('partials/image-field', { name: 'imageId', label: 'Image', image: article.image, multiple: false }) %>
+        <div class="field field--full" data-field="imageAlt"><label for="imageAlt">Describe the image <span class="hint">(for people who cannot see it)</span></label><input id="imageAlt" name="imageAlt" maxlength="400" value="<%= v(article.image_alt) %>"><p class="error"></p></div>
+      </section>
+      <section class="panel fields">
+        <h2>Details</h2>
+        <div class="field" data-field="author"><label for="author">Author</label><input id="author" name="author" maxlength="120" value="<%= v(article.author) %>"><p class="error"></p></div>
+        <div class="field" data-field="category"><label for="category">Category</label><input id="category" name="category" list="categoryList" maxlength="60" value="<%= v(article.category) %>"><datalist id="categoryList"><% categories.forEach((name) => { %><option value="<%= name %>"></option><% }); %></datalist><p class="error"></p></div>
+        <div class="field" data-field="tags"><label for="tags">Tags <span class="hint">(separated by commas)</span></label><input id="tags" name="tags" data-type="list" value="<%= article.tags.join(', ') %>"><p class="error"></p></div>
+        <div class="field" data-field="publishedAt"><label for="publishedAt">Publication date <span class="hint">(blank means now; a future date waits until then)</span></label><input type="datetime-local" id="publishedAt" name="publishedAt" value="<%= v(article.published_local) %>"><p class="error"></p></div>
+        <div class="field" data-field="placement"><label for="placement">Place on the News page</label><select id="placement" name="placement"><% [['normal', 'In the list'], ['featured', 'Large, at the top'], ['secondary', 'Beside the large story']].forEach(([key, label]) => { %><option value="<%= key %>"<%- article.placement === key ? ' selected' : '' %>><%= label %></option><% }); %></select><p class="error"></p></div>
+      </section>
+<%- include('partials/seo-fields', { item: article, slug, base: '/news/', summary: 'excerpt' }) %>
+      </fieldset>
+<%- include('partials/form-actions', { item: article, pages: '/admin/news', publicBase: '/news/' }) %>
+    </form>
+<%- include('partials/bottom', { editor: true }) %>

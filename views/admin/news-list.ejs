@@ -1,0 +1,43 @@
+<%- include('partials/top', { title: 'News & Blog' }) %>
+    <div class="row"><h1>News &amp; Blog</h1><a class="btn btn--primary" href="/admin/news/new">Write article</a></div>
+    <form class="filters" method="get">
+      <input type="search" name="search" value="<%= state.search %>" placeholder="Search by title or author" aria-label="Search">
+      <select name="status" aria-label="Show">
+<% [['', 'All but archived'], ['published', 'Published'], ['draft', 'Drafts'], ['archived', 'Archived']].forEach(([value, label]) => { -%>
+        <option value="<%= value %>"<%- state.status === value ? ' selected' : '' %>><%= label %></option>
+<% }); -%>
+      </select>
+      <select name="category" aria-label="Category">
+        <option value="">Every category</option>
+<% categories.forEach((name) => { -%>
+        <option<%- state.category === name ? ' selected' : '' %>><%= name %></option>
+<% }); -%>
+      </select>
+      <select name="sort" aria-label="Sort by">
+<% [['published', 'Publication date'], ['title', 'Title'], ['updated', 'Last changed']].forEach(([value, label]) => { -%>
+        <option value="<%= value %>"<%- state.sort === value ? ' selected' : '' %>><%= label %></option>
+<% }); -%>
+      </select>
+      <button class="btn btn--quiet">Apply</button>
+    </form>
+<% if (!list.items.length) { %><p class="panel">No articles match.</p><% } else { -%>
+    <table class="table">
+      <thead><tr><th><span class="vh">Image</span></th><th>Article</th><th>Category</th><th>Author</th><th>Status</th><th>Published</th><th>Last changed</th><th><span class="vh">Actions</span></th></tr></thead>
+      <tbody>
+<% list.items.forEach((article) => { -%>
+        <tr>
+          <td><% if (article.thumb) { %><img class="thumb" src="<%= article.thumb %>" alt="" loading="lazy"><% } %></td>
+          <td data-label="Article"><a href="/admin/news/<%= article.id %>/edit"><b><%= article.title %></b></a></td>
+          <td data-label="Category"><%= article.category || '—' %></td>
+          <td data-label="Author"><%= article.author || '—' %></td>
+          <td data-label="Status"><span class="badge badge--<%= article.status %>"><%= article.status === 'published' && article.scheduled ? 'scheduled' : article.status %></span></td>
+          <td data-label="Published"><%= day(article.published_at) %></td>
+          <td data-label="Changed"><%= stamp(article.updated_at) %></td>
+          <td class="table__actions"><a href="/admin/news/<%= article.id %>/edit">Edit</a> <a href="/admin/news/<%= article.id %>/preview" target="_blank" rel="noopener">Preview</a><% if (can('publish') && article.status !== 'archived') { %> <button type="button" data-api-act="/articles/<%= article.id %>/archive" data-confirm="Archive “<%= article.title %>”? It comes off the website but is kept here.">Archive</button><% } %></td>
+        </tr>
+<% }); -%>
+      </tbody>
+    </table>
+<% } -%>
+<%- include('partials/pages') %>
+<%- include('partials/bottom') %>

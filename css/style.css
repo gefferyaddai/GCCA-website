@@ -4633,3 +4633,52 @@ p.link-row { margin-bottom: 0; }
     .reveal.is-visible .chip-row--peoples .chip { animation: none; }
     .chip-row--peoples .chip:hover { transform: none; }
 }
+
+/* ==========================================================================
+   Event and article pages, built by the server from the dashboard's content.
+   Everything else on them reuses the classes above.
+   ========================================================================== */
+.event-card__title a { color: inherit; text-decoration: none; }
+.event-card__title a:hover { text-decoration: underline; }
+a.news-chip { display: inline-block; text-decoration: none; }
+a.story__more { text-decoration: none; }
+.story-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 32px; }
+
+.crumbs ol { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 1.6rem; padding: 0; list-style: none; font-size: .86rem; color: var(--ink-soft); }
+.crumbs li + li::before { content: "/"; margin-right: 10px; color: var(--line-strong); }
+.crumbs a { color: var(--green-700); }
+
+.cms-head { max-width: 26em; margin-bottom: 1.8rem; }
+.cms-head h1 { margin-bottom: .4em; overflow-wrap: break-word; }
+.cms-head .lede { margin-bottom: .6em; }
+.cms-head .story__cat { margin: 0 0 .5em; font-size: .86rem; }
+.cms-byline { margin: 0; color: var(--ink-soft); font-size: .9rem; }
+.cms-cover { width: auto; max-height: 640px; border-radius: var(--radius-lg); margin-bottom: 2.4rem; }
+.cms-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 360px); gap: clamp(28px, 4vw, 60px); align-items: start; margin-bottom: 2rem; }
+.cms-layout > div > * { margin-bottom: 2.4rem; }
+.cms-layout--brief { grid-template-columns: minmax(0, 620px); }
+.cms-article { max-width: 70ch; }
+.cms-body { max-width: 70ch; overflow-wrap: break-word; }
+.cms-body h2 { margin: 1.6em 0 .5em; }
+.cms-body > h2:first-child { margin-top: 0; }
+.cms-body img { border-radius: var(--radius); margin: 1.4em 0; }
+.cms-body iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); margin: 1.4em 0; }
+.cms-body blockquote { margin: 1.4em 0; padding: .2em 0 .2em 1.2em; border-left: 3px solid var(--gold); font-style: italic; }
+.cms-toc { margin-bottom: 2rem; padding: 18px 22px; background: var(--cream-2); border-radius: var(--radius); }
+.cms-toc p, .cms-toc ol { margin: 0; }
+.cms-schedule { margin: 0; }
+.cms-schedule div { display: grid; grid-template-columns: 8em 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cms-schedule dt { font-weight: 700; color: var(--green-700); }
+.cms-schedule dd { margin: 0; }
+.cms-faq { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cms-faq summary { font-weight: 700; cursor: pointer; }
+.cms-faq p { margin: .6em 0 0; white-space: pre-line; }
+.cms-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.cms-gallery button { padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; cursor: pointer; aspect-ratio: 1; }
+.cms-gallery img { width: 100%; height: 100%; object-fit: cover; }
+.cms-notice { margin: 0 0 1.6rem; padding: 14px 18px; background: var(--gold-100); border-radius: var(--radius); }
+.cms-notice--cancelled { background: var(--maple-100); }
+.cms-notice--preview { margin: 0; border-radius: 0; text-align: center; font-weight: 700; }
+.cms-share { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 2rem 0 1.4rem; }
+.cms-share span { font-weight: 700; }
+@media (max-width: 900px) { .cms-layout { grid-template-columns: minmax(0, 1fr); } .cms-layout > aside { order: -1; } }

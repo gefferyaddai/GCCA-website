@@ -1,0 +1,20 @@
+<%- include('partials/top', { title: 'Media Library' }) %>
+    <div class="row"><h1>Media Library</h1><label class="btn btn--primary">Upload images<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden data-upload="library"></label></div>
+    <p class="hint">JPG, PNG, WebP or AVIF. Large photographs are made smaller for you.</p>
+    <form class="filters" method="get"><input type="search" name="search" value="<%= state.search %>" placeholder="Search images" aria-label="Search images"><button class="btn btn--quiet">Search</button></form>
+<% if (!list.items.length) { %><p class="panel">No images match.</p><% } -%>
+    <div class="media-grid">
+<% list.items.forEach((item) => { -%>
+      <article class="media-card">
+        <a href="<%= item.url %>" target="_blank" rel="noopener"><img src="<%= item.card_url %>" alt="<%= item.alt %>" loading="lazy"></a>
+        <form data-media="<%= item.id %>">
+          <p class="hint"><%= item.filename %> · <%= item.width %>×<%= item.height %></p>
+          <label>Description for screen readers<input name="alt" maxlength="400" value="<%= item.alt %>"></label>
+          <label>Caption<input name="caption" maxlength="400" value="<%= item.caption %>"></label>
+          <div class="row"><button class="btn btn--quiet">Save</button><% if (can('deleteMedia') && item.provider !== 'static') { %><button type="button" class="btn btn--quiet" data-api-act="/media/<%= item.id %>" data-method="DELETE" data-confirm="Delete this image for good?">Delete</button><% } %></div>
+        </form>
+      </article>
+<% }); -%>
+    </div>
+<%- include('partials/pages') %>
+<%- include('partials/bottom') %>

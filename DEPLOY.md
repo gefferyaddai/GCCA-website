@@ -1,5 +1,8 @@
 # Handover checklist
 
+The dashboard (database, image storage, first administrator) has its own steps:
+see `docs/admin/DEPLOYMENT-GUIDE.md`.
+
 ## Two addresses, two jobs — do not merge them
 
 | | |
@@ -147,19 +150,19 @@ Not technical, but the site is not finished without them.
 
 ### News stories — needs GCCA's sign-off before launch
 
-The nine stories in `js/news-data.js` were drafted here, not written by the
+The nine stories now in the dashboard (News & Blog) were drafted here, not written by the
 association. Most are built from facts already on the site — the event dates
-and venues come from `js/events-data.js`, the volunteer areas from the
+and venues come from the events list, the volunteer areas from the
 membership form, and the Carifest piece from the festival's own published
 programme and the Calgary Herald's coverage.
 
 But they carry publication dates and are written in GCCA's voice, so the
 executives need to read them and confirm each one before the site goes public.
-Anything they do not want simply comes out of the array; the page adjusts.
+Anything they do not want can be archived in the dashboard; the page adjusts.
 
 Two specifics worth checking with them:
 
-- **The Carifest parade location.** `events-data.js` says Cowboys Park.
+- **The Carifest parade location.** The event page says Cowboys Park.
   carifestcalgary.com lists the parade along **Stephen Avenue**, with Carnival
   in D Park at Cowboys Park. If members are being sent to the wrong place that
   matters more than the website does.
@@ -192,8 +195,8 @@ them before go-live.
 |---|---|---|
 | Meal charge, **$5 per person**, adults and children 2 and over | **Confirmed** by Lorlene | `mealCount` in `js/script.js` |
 | Renewal reminders on **1 Apr, 23 Apr, 24 May** | **Confirmed** by Lorlene | reminder script |
-| Meal at Special General Meeting | Assumed offered, as at the other meetings | `meal: 5` in `js/events-data.js` |
-| Special-tier events | Assumed: Carifest, Taste of Guyana, Christmas Party, Independence Gala | `special: true` in `js/events-data.js` |
+| Meal at Special General Meeting | Assumed offered, as at the other meetings | Dashboard → the event → Meals, ages and children's gifts |
+| Special-tier events | Assumed: Carifest, Taste of Guyana, Christmas Party, Independence Gala | Dashboard → the event → Special event |
 | Stampede Golf & BBQ | Assumed standard tier, despite being catered | same |
 | Volunteer Appreciation Dinner | Assumed standard tier | same |
 | By-laws Article 4(e) | Original text kept, 2013 amendment noted beside it | `bylaws.html` |

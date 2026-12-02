@@ -1,0 +1,116 @@
+const sanitizeHtml = require('sanitize-html');
+
+const TIMEZONE = 'America/Edmonton';
+
+/* An error whose message is safe to show to the person using the dashboard. */
+class HttpError extends Error {
+  constructor(status, message, fields) {
+    super(message);
+    this.status = status;
+    this.fields = fields;
+  }
+}
+
+const slugify = (text) => String(text || '')
+  .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+  .replace(/['’]/g, '').toLowerCase()
+  .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+
+const decode = (text) => text
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+  .replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+const plainText = (html) => decode(sanitizeHtml(
+  String(html || '').replace(/<\/(p|li|h[1-6]|blockquote)>|<br\s*\/?>/gi, ' '),
+  { allowedTags: [], allowedAttributes: {} })).replace(/\s+/g, ' ').trim();
+
+/* Cuts at a word boundary, never through a word. */
+function truncate(text, max) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return (space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/, '') + '…';
+}
+
+/* The only markup the rich-text editor may store. Scripts, styles, event
+   handlers and frames from anywhere but YouTube and Vimeo are dropped. */
+const cleanHtml = (html) => sanitizeHtml(
+  /* Quill's exporter turns every space into &nbsp;, which would stop lines wrapping. */
+  String(html || '').replace(/&nbsp;| /g, ' '), {
+    allowedTags: ['h2', 'h3', 'h4', 'p', 'br', 'strong', 'em', 'u', 'ul', 'ol', 'li',
+      'a', 'img', 'blockquote', 'iframe'],
+    allowedAttributes: {
+      a: ['href', 'target', 'rel'],
+      img: ['src', 'alt', 'width', 'height', 'loading'],
+      iframe: ['src', 'title', 'loading', 'allowfullscreen', 'referrerpolicy'],
+    },
+    allowedSchemes: ['https', 'http', 'mailto', 'tel'],
+    allowedSchemesByTag: { img: ['https'], iframe: ['https'] },
+    allowProtocolRelative: false,
+    allowedIframeHostnames: ['www.youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com'],
+    transformTags: {
+      b: 'strong',
+      i: 'em',
+      h1: 'h2',
+      a: (tagName, { href = '' }) => ({
+        tagName,
+        attribs: /^https?:/i.test(href)
+          ? { href, target: '_blank', rel: 'noopener noreferrer' } : { href },
+      }),
+      img: (tagName, { src = '', alt = '', width, height }) => ({
+        tagName,
+        attribs: {
+          src, alt, loading: 'lazy',
+          ...(/^\d+$/.test(width) && { width }), ...(/^\d+$/.test(height) && { height }),
+        },
+      }),
+      iframe: (tagName, { src = '' }) => ({
+        tagName,
+        attribs: {
+          src, title: 'Video', loading: 'lazy', allowfullscreen: 'true',
+          referrerpolicy: 'strict-origin-when-cross-origin',
+        },
+      }),
+    },
+    exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs.src,
+  }).replace(/(<p>(\s|<br \/>)*<\/p>)+$/, '').trim();
+
+/* Adds ids to the h2s of an article and lists them, for its table of contents. */
+function withHeadingIds(html) {
+  const headings = [];
+  const used = new Set();
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (match, inner) => {
+    const text = plainText(inner);
+    if (!text) return '';
+    const base = 'section-' + (slugify(text) || 'part');
+    let id = base;
+    for (let n = 2; used.has(id); n++) id = base + '-' + n;
+    used.add(id);
+    headings.push({ id, text });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html: out, headings };
+}
+
+const formatDate = (date, options) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE, ...options }).format(new Date(date));
+
+/* Calendar day in Calgary, as YYYY-MM-DD. */
+const localDay = (date) => formatDate(date, { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/* ISO time with Calgary's offset on that day, as structured data expects. */
+function localIso(date) {
+  const at = new Date(date);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIMEZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', timeZoneName: 'longOffset',
+  }).formatToParts(at).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:00` +
+    parts.timeZoneName.replace('GMT', '');
+}
+
+module.exports = {
+  TIMEZONE, HttpError, slugify, plainText, truncate, cleanHtml, withHeadingIds,
+  formatDate, localDay, localIso,
+};
