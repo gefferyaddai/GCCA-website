@@ -3,17 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>News &amp; Stories | GCCA Calgary</title>
-  <meta name="description" content="Stories from GCCA Calgary, plus the day's headlines from Guyanese newsrooms — Kaieteur News, Guyana Chronicle and Demerara Waves.">
-  <meta name="theme-color" content="#0A3A26">
-
+  <!-- SEO:START -->
+  <title>Guyanese Community News &amp; Stories | GCCA Calgary</title>
+  <meta name="description" content="Stay connected with Calgary's Guyanese community. Read GCCA news, cultural stories, event highlights and community announcements.">
+  <link rel="canonical" href="https://gccacalgary.com/news">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="News &amp; Stories | GCCA Calgary">
-  <meta property="og:description" content="Updates from GCCA Calgary, celebrations across the city, and headlines from back home.">
-  <meta property="og:image" content="https://gccacalgary.com/assets/og-home.jpg">
-  <meta property="og:url" content="https://gccacalgary.com/news">
   <meta property="og:site_name" content="GCCA Calgary">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:title" content="Guyanese Community News &amp; Stories | GCCA Calgary">
+  <meta property="og:description" content="Stay connected with Calgary's Guyanese community. Read GCCA news, cultural stories, event highlights and community announcements.">
+  <meta property="og:url" content="https://gccacalgary.com/news">
+  <meta property="og:image" content="https://gccacalgary.com/assets/og-home.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="672">
+  <meta property="og:image:alt" content="GCCA Calgary, the Guyana Canada Cultural Association">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Guyanese Community News &amp; Stories | GCCA Calgary">
+  <meta name="twitter:description" content="Stay connected with Calgary's Guyanese community. Read GCCA news, cultural stories, event highlights and community announcements.">
+  <meta name="twitter:image" content="https://gccacalgary.com/assets/og-home.jpg">
+  <meta name="twitter:image:alt" content="GCCA Calgary, the Guyana Canada Cultural Association">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://gccacalgary.com/"},{"@type":"ListItem","position":2,"name":"News","item":"https://gccacalgary.com/news"}]}]}</script>
+  <!-- SEO:END -->
+  <meta name="theme-color" content="#0A3A26">
 
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -42,8 +53,8 @@
 
 <header class="site-header" id="siteHeader">
   <div class="shell header__inner">
-    <a class="brand" href="index.html" aria-label="GCCA Calgary — home">
-      <img class="brand__mark" src="GCCA-logo-nobg.png" alt="" aria-hidden="true">
+    <a class="brand" href="/" aria-label="GCCA Calgary — home">
+      <img class="brand__mark" src="assets/gcca-calgary-logo.webp" width="186" height="186" alt="" aria-hidden="true">
       <span class="brand__stack">
         <span class="brand__word">
           <span class="brand__name">GCCA</span>
@@ -61,14 +72,14 @@
 
     <nav class="nav" id="primaryNav" aria-label="Primary">
       <ul class="nav__list">
-        <li><a class="nav__link" href="index.html">Home</a></li>
-        <li><a class="nav__link" href="about.html">About</a></li>
-        <li><a class="nav__link" href="events.html">Events</a></li>
-        <li><a class="nav__link" href="culture.html">Culture</a></li>
-        <li><a class="nav__link" href="carifest.html">Carifest</a></li>
-        <li><a class="nav__link" href="news.html" aria-current="page">News</a></li>
+        <li><a class="nav__link" href="/">Home</a></li>
+        <li><a class="nav__link" href="/about">About</a></li>
+        <li><a class="nav__link" href="/events">Events</a></li>
+        <li><a class="nav__link" href="/culture">Culture</a></li>
+        <li><a class="nav__link" href="/carifest">Carifest</a></li>
+        <li><a class="nav__link" href="/news" aria-current="page">News</a></li>
       </ul>
-      <a class="btn btn--primary nav__cta" href="index.html#membership">Become a member</a>
+      <a class="btn btn--primary nav__cta" href="/#membership">Become a member</a>
     </nav>
   </div>
 </header>
@@ -81,8 +92,8 @@
   <section class="section news-hero">
     <div class="shell news-hero__inner">
       <div class="news-hero__copy reveal">
-        <h1 class="section-title">Stories from our community.</h1>
-        <p class="lede">Updates from GCCA Calgary, celebrations across the city, and the headlines connecting Guyanese people here and at home.</p>
+        <h1 class="section-title">News and stories from Calgary's Guyanese community.</h1>
+        <p class="lede">Updates from GCCA Calgary, celebrations across the city, and the headlines connecting the <a href="/">Guyanese community in Calgary</a> with home.</p>
 
         <!-- Filters what is already on the page; it does not query a server,
              so it is a plain input rather than a form that could submit. -->
@@ -95,9 +106,11 @@
       </div>
 
       <div class="news-hero__media reveal" data-delay="1">
-        <img src="assets/news-hero.jpg"
+        <img src="assets/gcca-calgary-community-gathering.webp"
+             srcset="assets/gcca-calgary-community-gathering-1280.webp 1280w, assets/gcca-calgary-community-gathering.webp 1600w"
+             sizes="(max-width: 940px) 100vw, 700px"
              alt="Members and their families together at a GCCA gathering in Calgary"
-             width="1379" height="1360" fetchpriority="high">
+             width="1600" height="1200" fetchpriority="high">
       </div>
     </div>
   </section>
@@ -132,7 +145,7 @@
            nothing. Deliberately plain-spoken rather than a fake placeholder. -->
       <div class="empty-note" data-stories-empty>
         <p><b>No stories here yet.</b></p>
-        <p>GCCA Calgary is just getting started on writing these up. In the meantime the headlines from back home are below, and everything that is coming up is on the <a href="events.html">events page</a>.</p>
+        <p>GCCA Calgary is just getting started on writing these up. In the meantime the headlines from back home are below, and everything that is coming up is on the <a href="/events">events page</a>.</p>
       </div>
     </div>
   </section>
@@ -225,7 +238,7 @@
     <div class="footer__grid">
       <div>
         <div class="brand">
-          <img class="brand__mark" src="GCCA-logo-nobg.png" alt="" aria-hidden="true">
+          <img class="brand__mark" src="assets/gcca-calgary-logo.webp" width="186" height="186" alt="" aria-hidden="true">
           <span class="brand__stack">
             <span class="brand__word">
               <span class="brand__name">GCCA</span>
@@ -242,23 +255,23 @@
       <div>
         <h2 class="footer__title">Explore</h2>
         <ul class="footer__list">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="about.html">About us</a></li>
-          <li><a href="events.html">Events</a></li>
-          <li><a href="culture.html">Culture</a></li>
-          <li><a href="carifest.html">Carifest</a></li>
-          <li><a href="news.html">News</a></li>
+          <li><a href="/">Home</a></li>
+          <li><a href="/about">About us</a></li>
+          <li><a href="/events">Events</a></li>
+          <li><a href="/culture">Culture</a></li>
+          <li><a href="/carifest">Carifest</a></li>
+          <li><a href="/news">News</a></li>
         </ul>
       </div>
       <div>
         <h2 class="footer__title">Take part</h2>
         <ul class="footer__list">
-          <li><a href="index.html#membership">Become a member</a></li>
-          <li><a href="events.html#register">Register for an event</a></li>
-          <li><a href="about.html#team">Executive team</a></li>
-          <li><a href="bylaws.html">Our by-laws</a></li>
-          <li><a href="policy.html">Cancellation &amp; refunds</a></li>
-          <li><a href="about.html#contact">Volunteer with us</a></li>
+          <li><a href="/#membership">Become a member</a></li>
+          <li><a href="/events#register">Register for an event</a></li>
+          <li><a href="/about#team">Executive team</a></li>
+          <li><a href="/bylaws">Our by-laws</a></li>
+          <li><a href="/policy">Cancellation &amp; refunds</a></li>
+          <li><a href="/about#contact">Volunteer with us</a></li>
         </ul>
       </div>
       <div>

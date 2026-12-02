@@ -2,6 +2,16 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "scripts/seo-check.js"
+        ],
+        "createdAt": "2026-12-02T15:04:01.936Z",
+        "reason": "Claude: false positive, regex matching img tags in a Node checker, not markup"
+      }
+    ]
   }
 }

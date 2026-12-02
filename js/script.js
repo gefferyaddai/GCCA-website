@@ -866,31 +866,50 @@ function populateEventSelect(upcoming) {
     select.innerHTML = '<option value="">Choose an event</option>' + options;
 }
 
+/* Event listings for Google, which can show them as rich results ("Events in
+   Calgary"). Only events with a fixed, confirmed day are described: a month
+   placeholder (dateTbd) or an unconfirmed day (tentative) would be shown by
+   Google as a firm date, and a meeting called as needed has no date at all. */
 function injectEventSchema(upcoming) {
-    if (!upcoming.length) return;
+    const site = 'https://gccacalgary.com/';
+    const listed = upcoming.filter(ev => ev.date && !ev.dateTbd && !ev.tentative && !ev.onCall);
+    if (!listed.length) return;
+
+    const events = listed.map(ev => {
+        const pricing = eventPricing(ev);
+        const item = {
+            '@type': 'Event',
+            name: eventTitle(ev),
+            startDate: ev.date,
+            endDate: ev.endsOn || ev.date,
+            description: ev.blurb,
+            url: site + 'events',
+            eventStatus: 'https://schema.org/EventScheduled',
+            eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+            location: {
+                '@type': 'Place',
+                name: ev.venue || 'Calgary',
+                address: ev.address || 'Calgary, AB, Canada'
+            },
+            organizer: { '@type': 'Organization', name: 'GCCA Calgary', url: site }
+        };
+        if (ev.image) item.image = [site + ev.image];
+        /* A price only once one is set; "cost TBD" events carry no offer. */
+        if (pricing !== 'tba') {
+            item.offers = {
+                '@type': 'Offer',
+                price: Number(ev.adult) || 0,
+                priceCurrency: 'CAD',
+                url: site + 'events#register',
+                availability: 'https://schema.org/InStock'
+            };
+        }
+        return item;
+    });
+
     const script = document.createElement('script');
     script.type = 'application/ld+json';
-    script.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'ItemList',
-        itemListElement: upcoming.map((ev, index) => ({
-            '@type': 'ListItem',
-            position: index + 1,
-            item: {
-                '@type': 'Event',
-                name: ev.title,
-                startDate: ev.date,
-                description: ev.blurb,
-                eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-                location: {
-                    '@type': 'Place',
-                    name: ev.venue || 'Calgary',
-                    address: ev.address || 'Calgary, AB, Canada'
-                },
-                organizer: { '@type': 'Organization', name: 'GCCA Calgary' }
-            }
-        }))
-    });
+    script.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': events });
     document.head.appendChild(script);
 }
 
@@ -914,7 +933,7 @@ function initEvents() {
     if (preview) {
         preview.innerHTML = upcoming.length
             ? upcoming.slice(0, 3).map((ev, index) =>
-                eventCardHTML(ev, { index, href: 'events.html?event=' + encodeURIComponent(ev.slug) + '#register' })).join('')
+                eventCardHTML(ev, { index, href: '/events?event=' + encodeURIComponent(ev.slug) + '#register' })).join('')
             : '<p class="events-empty">Next season\'s schedule is on its way. Join the mailing list below to hear it first.</p>';
     }
 

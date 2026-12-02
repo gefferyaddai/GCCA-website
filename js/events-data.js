@@ -123,10 +123,8 @@ window.GCCA_EVENTS = [
             { src: 'assets/eventflyers/SportsDay.jpeg', alt: 'Caribbean Heritage Sports Competition flyer — 10th anniversary, Saturday 12 September, Calgary Rotary Challenger Park, 3688 48 Ave NE. Soccer, basketball, volleyball, netball, cricket, tennis clinic, pickleball, track & field and lime & spoon. Opening ceremony 1pm, free tennis clinic for under-15s, games, food and a live DJ.' },
             /* The symposium the evening before, carried on this card. It runs on
                its own date at its own venue, so the alt text leads with both —
-               the card's badge and address are the Saturday's, not this one's.
-               The space in the file name is encoded; leaving it raw works in
-               most browsers but not in every share preview or feed reader. */
-            { src: 'assets/eventflyers/Bruny%20Surin.jpeg', alt: 'Sports Day Symposium flyer — an evening with Bruny Surin, Olympic champion and keynote speaker, on the Friday before Sports Day: 11 September, 7:00pm to 9:00pm at the Marriott Hotel, 2530 48th Ave NE, Calgary. Free, all ages welcome.' }
+               the card's badge and address are the Saturday's, not this one's. */
+            { src: 'assets/eventflyers/Bruny-Surin.jpeg', alt: 'Sports Day Symposium flyer — an evening with Bruny Surin, Olympic champion and keynote speaker, on the Friday before Sports Day: 11 September, 7:00pm to 9:00pm at the Marriott Hotel, 2530 48th Ave NE, Calgary. Free, all ages welcome.' }
         ],
         adult: 0,
         youth: 0

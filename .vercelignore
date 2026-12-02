@@ -1,0 +1,20 @@
+# Vercel serves the repository root as the website, so anything uploaded is
+# public. These are internal and must not be.
+#
+# When this file exists the Vercel CLI reads it INSTEAD of .gitignore, so the
+# entries from .gitignore have to be repeated here. Never remove the .env lines.
+.env
+.env.*
+node_modules
+dist
+.cache
+.vercel
+
+# Only docs/seo: bylaws.html plans for a public docs/gcca-bylaws.pdf.
+/docs/seo
+/scripts
+/apps-script
+/DEPLOY.md
+/.claude
+/.impeccable
+/.idea

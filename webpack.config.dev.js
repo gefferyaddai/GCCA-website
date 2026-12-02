@@ -8,6 +8,8 @@ module.exports = merge(common, {
     liveReload: true,
     hot: true,
     open: true,
-    static: ['./'],
+    // Links use clean URLs (/about), which Vercel maps to about.html. This does
+    // the same for the local server.
+    static: [{ directory: __dirname, staticOptions: { extensions: ['html'] } }],
   },
 });
