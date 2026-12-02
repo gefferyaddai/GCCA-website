@@ -163,6 +163,8 @@ module.exports = async function handler(req, res) {
         order = await buildOrder(body);
     } catch (error) {
         if (error instanceof CheckoutError) return res.status(400).json({ error: error.message });
+        /* Text PostgreSQL cannot hold, such as a null byte: no event has that name. */
+        if (/^22/.test(error.code)) return res.status(400).json({ error: 'Unknown event.' });
         console.error('[checkout] could not read the event:', error);
         return res.status(503).json({ error: 'Could not start checkout.' });
     }

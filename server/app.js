@@ -46,6 +46,8 @@ app.use((error, req, res, next) => {
   let message = status < 500 || error.fields ? error.message : 'Something went wrong. Please try again.';
   if (error.code === 'LIMIT_FILE_SIZE') [status, message] = [413, 'That image is over 4 MB.'];
   else if (error.name === 'MulterError') [status, message] = [400, 'That upload was not understood.'];
+  /* Class 22: values PostgreSQL cannot hold, such as a null byte or 30 February. For a page, that is a 404. */
+  else if (/^22/.test(error.code)) [status, message] = [req.path.startsWith('/api/') ? 400 : 404, 'One of those values is not valid. Check the dates and text.'];
   else if (error.code === '23505') [status, message] = [409, 'That web address was just taken. Please save again.'];
   else if (error.code === '23503') [status, message] = [409, 'One of the chosen images no longer exists.'];
   else if (error.constructor.name === 'HttpError') message = error.message;

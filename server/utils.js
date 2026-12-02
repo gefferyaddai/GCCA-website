@@ -93,8 +93,14 @@ function withHeadingIds(html) {
   return { html: out, headings };
 }
 
-const formatDate = (date, options) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE, ...options }).format(new Date(date));
+/* Formatters are slow to build and were half the cost of a long events page, so
+   each is kept. The options are always written in the code, so there are few. */
+const formatters = new Map();
+const formatDate = (date, options) => {
+  const key = JSON.stringify(options);
+  if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE, ...options }));
+  return formatters.get(key).format(new Date(date));
+};
 
 /* Calendar day in Calgary, as YYYY-MM-DD. */
 const localDay = (date) => formatDate(date, { year: 'numeric', month: '2-digit', day: '2-digit' });

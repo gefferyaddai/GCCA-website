@@ -229,6 +229,22 @@ test('article HTML is sanitised, and text cannot break out of the page', async (
   assert.ok(!(await visit('/events')).text.includes('<script>alert(2)'));
 });
 
+test('values the database cannot hold are refused, never a server error', async () => {
+  for (const path of ['/events/%00', '/news/%00', '/news?q=%00', '/news?category=%00']) await visit(path).expect(404);
+  await writer.api('get', '/events?search=%00').expect(400);
+  for (const bad of [{ title: 'a\u0000b' }, { startsAt: '2090-02-30T10:00', endsAt: '' }, { imageId: 2147483648 }, { gallery: [2147483648] }]) {
+    await writer.api('post', '/events', eventInput(bad)).expect(400);
+  }
+});
+
+test('saving the same title many times at once never shares an address', async () => {
+  const sent = await Promise.all(Array.from({ length: 12 }, () => writer.api('post', '/events', eventInput({ title: 'Crowded Title' }))));
+  assert.ok(sent.every((r) => [201, 409].includes(r.status)));
+  const slugs = sent.filter((r) => r.status === 201).map((r) => r.body.slug);
+  assert.ok(slugs.length >= 1);
+  assert.equal(new Set(slugs).size, slugs.length);
+});
+
 test('searches are parameters, not SQL', async () => {
   await visit("/news?q=' OR 1=1 --&category=';DROP TABLE articles;--&page=abc").expect(200);
   await writer.api('get', "/events?search=%25'%3B&sort=constructor&status=x").expect(200);
