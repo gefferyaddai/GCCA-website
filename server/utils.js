@@ -1,4 +1,4 @@
-const sanitizeHtml = require('sanitize-html');
+const sanitizeHtml = require('./vendor/sanitize-html');   // why: scripts/vendor-sanitize.js
 
 const TIMEZONE = 'America/Edmonton';
 

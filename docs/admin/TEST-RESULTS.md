@@ -4,12 +4,12 @@ Run on 2 December 2026, on a Mac with Node 26.8.2 and PostgreSQL 16, against a t
 
 | Check | Result |
 |---|---|
-| `npm test` (Supertest) | 22 of 22 passed |
+| `npm test` (Supertest) | 27 of 27 passed, five of them for the Vercel loader problem below |
 | `npm run test:browser` (Playwright, Chromium) | 5 of 5 passed |
 | `npm run seo:check` | Passed: 9 pages, 8 fixed sitemap addresses |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run build` | Succeeded; no templates, server code or `.env` in the output |
-| `vercel build`, local, on a copy | Succeeded. An earlier build of the same function was run on its own and served 8 of 8 addresses correctly |
+| `vercel build`, local, on a copy | Succeeded. The built function, run on its own with `--no-experimental-require-module`, served 8 of 8 addresses correctly |
 
 To repeat (this **erases** the database named):
 
@@ -29,6 +29,13 @@ npm run test:browser
 - **Layout:** no sideways scrolling at 390 px on the dashboard and five public pages, or at 1280 px on those public pages.
 
 The old and new event cards and registration choices were also compared once: the wording was the same, apart from spacing.
+
+## First production deployment, 2 December 2026: failed and rolled back
+
+Commit 79ba7da returned 500 for every page the app serves, because Vercel's loader cannot `require()`
+the ES-module-only parser used by sanitize-html. Local tests ran under plain Node, which can. Production
+was rolled back to the previous deployment. The library is now bundled (`scripts/vendor-sanitize.js`)
+and `tests/vercel-loader.test.js` checks for the problem. The fix has not yet run on Vercel itself.
 
 ## Not tested
 

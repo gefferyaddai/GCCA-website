@@ -20,6 +20,7 @@ Secrets are environment variables. `.env` is ignored by Git and by Vercel upload
 - No two-factor sign-in.
 - The public pages keep their inline scripts, so their content policy is light.
 - Quill is pinned to 2.0.2, because 2.0.3 has a published advisory (GHSA-v3m3-f69x-jf25). Check it before upgrading.
+- sanitize-html runs from the bundled copy in `server/vendor/`. After upgrading it, run `npm run vendor:sanitize` and commit the result; a test fails if the versions differ.
 - Anyone who knows an administrator's email can trigger the 15-minute sign-in pause for it.
 - The activity log is not pruned.
 - No independent security review has been done.
