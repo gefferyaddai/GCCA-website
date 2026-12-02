@@ -259,10 +259,14 @@
   /* Rich text */
   const editors = {};
   const toolbar = [[{ header: [2, 3, 4, false] }], ['bold', 'italic', 'underline'],
-    [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'link', 'image', 'video'], ['undo', 'redo'], ['clean']];
+    [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'link', 'image', 'video'],
+    ['table', 'rowAdd', 'rowDelete'], ['undo', 'redo'], ['clean']];
   const icons = window.Quill.import('ui/icons');
   icons.undo = '<span aria-hidden="true">↶</span>';
   icons.redo = '<span aria-hidden="true">↷</span>';
+  icons.rowAdd = '<span aria-hidden="true">+</span>';
+  icons.rowDelete = '<span aria-hidden="true">−</span>';
+  const buttonNames = { undo: 'undo', redo: 'redo', table: 'Insert table', rowAdd: 'Add table row', rowDelete: 'Delete table row' };
 
   function insertImage(quill, at, media) {
     if (!media.alt) {
@@ -278,8 +282,9 @@
     const name = holder.dataset.editor;
     const quill = new window.Quill(holder, {
       theme: 'snow',
-      formats: ['header', 'bold', 'italic', 'underline', 'list', 'blockquote', 'link', 'image', 'video', 'alt', 'width', 'height'],
+      formats: ['header', 'bold', 'italic', 'underline', 'list', 'blockquote', 'link', 'image', 'video', 'alt', 'width', 'height', 'table'],
       modules: {
+        table: true,
         history: { userOnly: true },
         /* Pasted and dropped pictures go to the media library. Quill would otherwise
            embed the file in the text, which the server strips. */
@@ -295,6 +300,9 @@
           handlers: {
             undo() { this.quill.history.undo(); },
             redo() { this.quill.history.redo(); },
+            table() { this.quill.getSelection(true); this.quill.getModule('table').insertTable(3, 3); },
+            rowAdd() { this.quill.getSelection(true); this.quill.getModule('table').insertRowBelow(); },
+            rowDelete() { this.quill.getSelection(true); this.quill.getModule('table').deleteRow(); },
             image() {
               const at = (this.quill.getSelection(true) || { index: this.quill.getLength() }).index;
               pickImage((media) => insertImage(this.quill, at, media));
@@ -304,10 +312,16 @@
       },
     });
     const source = $(`[data-editor-source="${name}"]`);
-    if (source.value) quill.setContents(quill.clipboard.convert({ html: source.value }), 'silent');
+    /* Quill has no heading cells; the server makes a table's first row headings again. */
+    const html = source.value.replace(/<(\/?)th\b[^>]*>/g, '<$1td>');
+    if (html) quill.setContents(quill.clipboard.convert({ html }), 'silent');
     quill.history.clear();
     quill.root.setAttribute('aria-label', 'Text editor');
-    ['undo', 'redo'].forEach((key) => $('.ql-' + key, holder.parentElement).setAttribute('aria-label', key));
+    for (const [key, label] of Object.entries(buttonNames)) {
+      const button = $('.ql-' + key, holder.parentElement);
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    }
     if (form.querySelector('fieldset').disabled) quill.disable();
 
     const counter = document.createElement('p');

@@ -2,7 +2,8 @@
 
 const { site, images, pages } = require('../../lib/seo/config');
 const { ORGANIZATION_ID, absoluteUrl, renderHead } = require('../../lib/seo/metadata');
-const { plainText, truncate, localDay, localIso } = require('../utils');
+const { plainText, truncate, localDay, localIso, modifiedAt } = require('../utils');
+const { venueKnown } = require('../view-helpers');
 
 const SUFFIX = ' | ' + site.name;
 
@@ -25,9 +26,10 @@ const common = (item, { summary, body, base, parent }) => ({
 });
 
 /* Only a fixed, confirmed day is described: Google would show a placeholder or a
-   tentative date as a firm one. */
+   tentative date as a firm one. Members-only gatherings are left out too, because
+   event results are for events the public can attend. */
 function eventSchema(event) {
-  if (!event.starts_at || event.date_tbd || event.tentative || event.on_call) return null;
+  if (event.members_only || !event.starts_at || event.date_tbd || event.tentative || event.on_call) return null;
   const when = (date) => (event.time_tbd ? localDay(date) : localIso(date));
   const url = absoluteUrl('/events/' + event.slug);
   const picture = event.image && absoluteUrl(event.image.url);
@@ -43,7 +45,7 @@ function eventSchema(event) {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: {
       '@type': 'Place',
-      name: event.venue || 'Calgary',
+      name: venueKnown(event) ? event.venue : 'Calgary',
       address: event.address || 'Calgary, AB, Canada',
     },
     ...(picture && { image: [picture] }),
@@ -72,7 +74,7 @@ function articleSchema(article) {
     mainEntityOfPage: url,
     inLanguage: site.language,
     ...(article.published_at && { datePublished: localIso(article.published_at) }),
-    dateModified: localIso(article.updated_at),
+    dateModified: localIso(modifiedAt(article) || article.published_at || article.updated_at),
     ...(article.image && { image: [absoluteUrl(article.image.url)] }),
     ...(article.category && { articleSection: article.category }),
     author: article.author

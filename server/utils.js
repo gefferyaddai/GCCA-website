@@ -22,7 +22,7 @@ const decode = (text) => text
   .replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
 const plainText = (html) => decode(sanitizeHtml(
-  String(html || '').replace(/<\/(p|li|h[1-6]|blockquote)>|<br\s*\/?>/gi, ' '),
+  String(html || '').replace(/<\/(p|li|h[1-6]|blockquote|td|th)>|<br\s*\/?>/gi, ' '),
   { allowedTags: [], allowedAttributes: {} })).replace(/\s+/g, ' ').trim();
 
 /* Cuts at a word boundary, never through a word. */
@@ -33,13 +33,22 @@ function truncate(text, max) {
   return (space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/, '') + '…';
 }
 
+/* The editor only knows plain cells, so a table's first row is always its headings. */
+const tidyTables = (html) => html.replace(/<table>((?:(?!<table>)[\s\S])*?)<\/table>/g, (match, inner) => {
+  const [head, ...body] = inner.match(/<tr>[\s\S]*?<\/tr>/g) || [];
+  if (!head) return '';
+  const cells = (row, open, close) => row.replace(/<t[dh]\b[^>]*>/g, open).replace(/<\/t[dh]>/g, close);
+  return '<table><thead>' + cells(head, '<th scope="col">', '</th>') + '</thead><tbody>' +
+    body.map((row) => cells(row, '<td>', '</td>')).join('') + '</tbody></table>';
+});
+
 /* The only markup the rich-text editor may store. Scripts, styles, event
    handlers and frames from anywhere but YouTube and Vimeo are dropped. */
-const cleanHtml = (html) => sanitizeHtml(
+const cleanHtml = (html) => tidyTables(sanitizeHtml(
   /* Quill's exporter turns every space into &nbsp;, which would stop lines wrapping. */
   String(html || '').replace(/&nbsp;| /g, ' '), {
     allowedTags: ['h2', 'h3', 'h4', 'p', 'br', 'strong', 'em', 'u', 'ul', 'ol', 'li',
-      'a', 'img', 'blockquote', 'iframe'],
+      'a', 'img', 'blockquote', 'iframe', 'table', 'thead', 'tbody', 'tr', 'th', 'td'],
     allowedAttributes: {
       a: ['href', 'target', 'rel'],
       img: ['src', 'alt', 'width', 'height', 'loading'],
@@ -74,9 +83,10 @@ const cleanHtml = (html) => sanitizeHtml(
       }),
     },
     exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs.src,
-  }).replace(/(<p>(\s|<br \/>)*<\/p>)+$/, '').trim();
+  }).replace(/(<p>(\s|<br \/>)*<\/p>)+$/, '').trim());
 
-/* Adds ids to the h2s of an article and lists them, for its table of contents. */
+/* Adds ids to the h2s of a page and lists them, for its table of contents, and lets
+   a wide table scroll by itself on a phone. */
 function withHeadingIds(html) {
   const headings = [];
   const used = new Set();
@@ -89,7 +99,8 @@ function withHeadingIds(html) {
     used.add(id);
     headings.push({ id, text });
     return `<h2 id="${id}">${inner}</h2>`;
-  });
+  }).replace(/<table>/g, '<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>')
+    .replace(/<\/table>/g, '</table></div>');
   return { html: out, headings };
 }
 
@@ -116,7 +127,12 @@ function localIso(date) {
     parts.timeZoneName.replace('GMT', '');
 }
 
+/* When an article was last changed after it came out, or null. Version 1 is a row
+   as first imported, whose updated_at is only the day of the import. */
+const modifiedAt = (article) => (article.version > 1 && article.published_at &&
+  localDay(article.updated_at) > localDay(article.published_at) ? article.updated_at : null);
+
 module.exports = {
-  TIMEZONE, HttpError, slugify, plainText, truncate, cleanHtml, withHeadingIds,
+  modifiedAt, TIMEZONE, HttpError, slugify, plainText, truncate, cleanHtml, withHeadingIds,
   formatDate, localDay, localIso,
 };

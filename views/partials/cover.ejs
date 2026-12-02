@@ -1,0 +1,7 @@
+<% /* Needs: image, alt, sizes. The whole picture is shown, never cropped, and never larger than it is. */ -%>
+<figure class="cms-cover">
+  <img src="<%= image.url %>" alt="<%= alt %>" width="<%= image.width %>" height="<%= image.height %>"<% if (srcset(image)) { %> srcset="<%= srcset(image) %>" sizes="<%= sizes %>"<% } %> fetchpriority="high">
+<% if (image.caption) { -%>
+  <figcaption><%= image.caption %></figcaption>
+<% } -%>
+</figure>

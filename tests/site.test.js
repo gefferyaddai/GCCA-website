@@ -284,6 +284,77 @@ test('every old event and story has a page, and old addresses still work', async
   for (const path of ['/', '/about', '/culture', '/carifest', '/bylaws', '/policy']) await visit(path).expect(200);
 });
 
+/* ---- long pages and the content update ------------------------------------------------ */
+test('tables, contents and reading time come from the text itself', async () => {
+  const contentHtml = ['One', 'Two', 'Three'].map((name) => `<h2>${name}</h2><p>${'word '.repeat(150)}</p>`).join('') +
+    '<table><tbody><tr><td>Date</td><td>Event</td></tr><tr><td>May 9</td><td>Meeting</td></tr></tbody></table>' +
+    '<p><a href="/events/rgm-september">September</a></p>';
+  const { id, slug } = await make(writer, '/articles', articleInput({ title: 'A long one', contentHtml }));
+  const page = (await visit('/news/' + slug).expect(200)).text;
+  assert.match(page, /3 min read/);
+  assert.match(page, /In this article/);
+  for (const [, anchor] of page.match(/data-toc[\s\S]*?<\/details>/)[0].matchAll(/href="#([^"]+)"/g)) assert.ok(page.includes(`id="${anchor}"`), anchor);
+  assert.match(page, /<th scope="col">Date<\/th>/);
+  assert.match(page, /Events in this story[\s\S]*href="\/events\/rgm-september"[\s\S]*Ended/);
+  assert.ok(!page.includes('Updated <time'));
+  assert.match((await visit('/events/rgm-september')).text, new RegExp('/news/' + slug));
+  await writer.api('post', `/articles/${id}/unpublish`).expect(200);
+  assert.ok(!(await visit('/events/rgm-september')).text.includes('/news/' + slug));
+});
+
+test('missing details are "To be confirmed", never free; members-only events have no public Event data', async () => {
+  const bare = await make(writer, '/events', eventInput({ title: 'Price Later', venue: '', admission: 'tba', adultPrice: '', youthPrice: '', endsAt: '' }));
+  const page = (await visit('/events/' + bare.slug).expect(200)).text;
+  const facts = page.match(/<dl class="event-facts">[\s\S]*?<\/dl>/)[0];
+  assert.match(facts, /To be confirmed/);
+  assert.doesNotMatch(facts, /free/i);
+  const members = await make(writer, '/events', eventInput({ title: 'Just Us', membersOnly: true }));
+  const closed = (await visit('/events/' + members.slug).expect(200)).text;
+  assert.match(closed, /Members only/);
+  assert.equal(jsonLd(closed).find((n) => n['@type'] === 'Event'), undefined);
+});
+
+test('the content update changes text only, skips edited records, repeats safely and can be undone', async () => {
+  const update = require('../scripts/content-update');
+  const all = async () => Object.fromEntries((await pool.query(
+    `SELECT 'event ' || slug AS key, to_jsonb(events) AS row FROM events UNION ALL SELECT 'article ' || slug, to_jsonb(articles) FROM articles`)).rows
+    .map(({ key, row }) => [key, row]));
+  const { rows: [bowling] } = await pool.query("SELECT id FROM events WHERE slug = 'bowling-pizza-party'");
+  await pool.query(`INSERT INTO activity_log (admin_name, action, entity_type, entity_id) VALUES ('Someone', 'update', 'event', $1)`, [bowling.id]);
+
+  const before = await all();
+  const result = await update.apply({ backupDir: process.env.UPLOAD_DIR });
+  assert.equal(result.saved.length, 19);
+  assert.equal(result.found.find((item) => item.slug === 'bowling-pizza-party').state, 'review');
+  const now = await all();
+  assert.deepEqual(Object.keys(now).sort(), Object.keys(before).sort());
+  const allowed = ['title', 'excerpt', 'content_html', 'short_description', 'description_html', 'seo_title', 'seo_description', 'version', 'updated_at'];
+  for (const key of Object.keys(now)) {
+    const changed = Object.keys(now[key]).filter((column) => JSON.stringify(now[key][column]) !== JSON.stringify(before[key][column]));
+    assert.deepEqual(changed.filter((column) => !allowed.includes(column)), [], key);
+    if (key.startsWith('event ')) assert.equal(now[key].title, before[key].title);
+  }
+  assert.deepEqual(now['event bowling-pizza-party'], before['event bowling-pizza-party']);
+  assert.equal((await update.apply({ backupDir: process.env.UPLOAD_DIR })).saved.length, 0);
+
+  const pages = result.found.filter((item) => item.state === 'update');
+  for (const item of pages) {
+    const page = (await visit(`/${item.type === 'event' ? 'events' : 'news'}/${item.slug}`).expect(200)).text;
+    assert.ok(page.includes('data-toc'), item.slug);
+    assert.equal(page.match(/<h1/g).length, 1, item.slug);
+    assert.match(page, /<link rel="canonical"/);
+    const minutes = Number(page.match(/(\d+) min read/)[1]);
+    assert.ok(item.type === 'event' ? minutes >= 5 && minutes <= 10 : minutes >= 10 && minutes <= 15, item.slug + ' ' + minutes);
+  }
+
+  const undone = await update.restore(result.file);
+  assert.equal(undone.restored.length, 19);
+  const back = await all();
+  for (const key of Object.keys(back)) {
+    for (const column of allowed.slice(0, 7)) assert.equal(back[key][column], before[key][column], `${key} ${column}`);
+  }
+});
+
 test('checkout charges the database price, with the same fee as before, and refuses closed events', async (t) => {
   process.env.SQUARE_ACCESS_TOKEN = 'test';
   process.env.SQUARE_LOCATION_ID = 'L1';

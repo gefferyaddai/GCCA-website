@@ -1392,7 +1392,7 @@ function initLightbox() {
         current = (index + tiles.length) % tiles.length;
         const img = tiles[current].querySelector('img');
         if (!img) return;
-        view.src = img.currentSrc || img.src;
+        view.src = img.dataset.full || img.currentSrc || img.src;
         view.alt = img.alt || '';
         if (openFull) openFull.href = view.src;
     };
@@ -1897,7 +1897,7 @@ function initScrollMotion() {
        full width the moment you arrived, which says nothing. */
     let bar = null;
     if (root.scrollHeight > window.innerHeight * 2.5
-        && document.querySelector('.doc-body, .policy')) {
+        && document.querySelector('.doc-body, .policy, .article-page')) {
         bar = document.createElement('div');
         bar.className = 'read-progress';
         bar.setAttribute('aria-hidden', 'true');
@@ -2270,6 +2270,55 @@ function initPrintButtons() {
 
 
 /* ==========================================================================
+   Event and article pages: contents, sharing, and the register bar on phones.
+   Everything here is an extra; the pages work without it.
+   ========================================================================== */
+function initDetailPage() {
+    const toc = $('.article-page [data-toc]');
+    if (toc) toc.open = window.matchMedia('(min-width: 1000px)').matches;
+
+    const status = $('.cms-share__status');
+    const canonical = $('link[rel="canonical"]');
+    const url = canonical ? canonical.href : window.location.href;
+    const share = $('[data-share]');
+    if (share && navigator.share) {
+        share.hidden = false;
+        /* Closing the share sheet rejects the promise; that is not a fault. */
+        share.addEventListener('click', () => navigator.share({ title: $('h1').textContent, url }).catch(() => {}));
+    }
+    const copy = $('[data-copy-link]');
+    if (copy && navigator.clipboard) {
+        copy.hidden = false;
+        copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(url);
+                status.textContent = 'Link copied.';
+            } catch (error) {
+                status.textContent = 'Could not copy. The address is ' + url;
+            }
+        });
+    }
+
+    /* Shown only while the main button is out of sight above, and gone again by
+       the footer, so it never covers anything that has nowhere else to go. */
+    const bar = $('[data-event-bar]');
+    const main = $('[data-main-cta]');
+    const footer = $('.site-footer');
+    if (!bar || !main || !footer || !('IntersectionObserver' in window)) return;
+    let above = false;
+    let atEnd = false;
+    const paint = () => {
+        bar.hidden = !above || atEnd;
+        document.body.classList.toggle('has-event-bar', !bar.hidden);
+    };
+    new IntersectionObserver(([entry]) => {
+        above = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        paint();
+    }).observe(main);
+    new IntersectionObserver(([entry]) => { atEnd = entry.isIntersecting; paint(); }).observe(footer);
+}
+
+/* ==========================================================================
    Boot
    ========================================================================== */
 function init() {
@@ -2301,6 +2350,7 @@ function init() {
     initJourney();
     initPhotoStrip();
     initScrollMotion();
+    initDetailPage();
     initHashLanding();
 }
 

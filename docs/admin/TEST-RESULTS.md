@@ -4,8 +4,8 @@ Run on 2 December 2026, on a Mac with Node 26.8.2 and PostgreSQL 16, against a t
 
 | Check | Result |
 |---|---|
-| `npm test` (Supertest) | 29 of 29 passed, five of them for the Vercel loader problem below |
-| `npm run test:browser` (Playwright, Chromium) | 5 of 5 passed |
+| `npm test` (Supertest) | 32 of 32 passed, five of them for the Vercel loader problem below |
+| `npm run test:browser` (Playwright, Chromium) | 7 of 7 passed |
 | `npm run seo:check` | Passed: 9 pages, 8 fixed sitemap addresses |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm run build` | Succeeded; no templates, server code or `.env` in the output |
@@ -29,6 +29,11 @@ npm run test:browser
 - **Layout:** no sideways scrolling at 390 px on the dashboard and five public pages, or at 1280 px on those public pages.
 
 The old and new event cards and registration choices were also compared once: the wording was the same, apart from spacing.
+
+- **Long pages and content update:** reading time, contents, tables through the editor, pending details, all 20 pages with the new text,
+  five widths, copy link, flyer viewer, register bar; the update's skip, repeat and restore. See `DETAIL-PAGE-REDESIGN.md`.
+
+`npm audit` and `vercel build` were last run before the detail-page redesign.
 
 ## First production deployment, 2 December 2026: failed and rolled back
 

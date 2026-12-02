@@ -1,0 +1,14 @@
+<%
+/* Needs: headings, label. Closed to begin with; js/script.js opens it where there is
+   room beside the text. The links work without JavaScript. */
+-%>
+<details class="cms-toc" data-toc>
+  <summary><%= label %></summary>
+  <nav aria-label="<%= label %>">
+    <ol>
+<% headings.forEach((heading) => { -%>
+      <li><a href="#<%= heading.id %>"><%= heading.text %></a></li>
+<% }); -%>
+    </ol>
+  </nav>
+</details>

@@ -6,6 +6,9 @@ const listId = 'categoryList';
 -%>
 <%- include('partials/top', { title: event.id ? 'Edit event' : 'New event', editor: true }) %>
     <div class="row"><h1><%= event.id ? event.title : 'New event' %></h1><span class="badge badge--<%= event.status %>"><%= event.status %></span><% if (event.lifecycle === 'cancelled') { %><span class="badge badge--cancelled">cancelled</span><% } %></div>
+<% if (event.id && writtenBefore(event)) { -%>
+    <p class="notice">This event is over, but its description was last saved before it took place. Please check it for wording such as “join us” or “register now”. Visitors see a note until you save.</p>
+<% } -%>
     <form id="contentForm" novalidate data-api="/events" data-page="/admin/events" data-id="<%= v(event.id) %>" data-version="<%= v(event.version) %>">
       <fieldset class="plain"<%- locked ? ' disabled' : '' %>>
       <section class="panel fields">

@@ -42,6 +42,13 @@ const related = (article, limit = 3) => rows(
    ORDER BY (a.category_id IS NOT DISTINCT FROM $2) DESC, a.published_at DESC LIMIT $3`,
   [article.id, article.category_id, limit]);
 
+/* Stories whose text links to a page, those that link to the fewest events first:
+   they are the ones about it. */
+const mentioning = (path, limit = 3) => rows(
+  `${SELECT} WHERE ${LIVE} AND strpos(a.content_html, $1) > 0
+   ORDER BY length(a.content_html) - length(replace(a.content_html, 'href="/events/', 'href="/events')), a.published_at DESC LIMIT $2`,
+  ['href="' + path + '"', limit]);
+
 const sitemap = () => rows(
   `SELECT a.slug, a.updated_at FROM articles a WHERE ${LIVE} AND NOT a.noindex ORDER BY a.published_at DESC`);
 
@@ -126,5 +133,5 @@ const save = (id, input, user) => transaction(async (db) => {
 const setStatus = (id, user, status) => content.setStatus('article', id, user, status, missingForPublish);
 
 module.exports = {
-  publicBySlug, lead, publicList, publicCategories, related, sitemap, list, get, save, setStatus,
+  publicBySlug, lead, publicList, publicCategories, related, mentioning, sitemap, list, get, save, setStatus,
 };

@@ -1,3 +1,8 @@
+<%
+const changed = modifiedAt(article);
+const hasToc = headings.length >= 3;
+const status = (ev) => ev.lifecycle === 'cancelled' ? 'Cancelled' : ev.past ? 'Ended' : ev.registration_open ? 'Registration open' : 'Registration closed';
+-%>
 <!DOCTYPE html>
 <html lang="en-CA" class="no-js">
 <head>
@@ -16,36 +21,45 @@
         <ol><li><a href="/">Home</a></li><li><a href="/news">News</a></li><li aria-current="page"><%= article.title %></li></ol>
       </nav>
 
-      <header class="cms-head">
+      <div class="article-hero<%= article.image ? '' : ' article-hero--plain' %>">
+        <header class="cms-head">
 <% if (article.category) { %><p class="story__cat"><%= article.category %></p><% } %>
-        <h1><%= article.title %></h1>
-        <p class="lede"><%= article.excerpt %></p>
-        <p class="cms-byline">
-<% if (article.author) { %>By <%= article.author %> · <% } %><% if (article.published_at) { %><time datetime="<%= new Date(article.published_at).toISOString() %>"><%= articleDate(article) %></time><% } else { %><%= articleDate(article) %><% } %> · <%= readingTime(article.content_html) %> min read
-        </p>
-      </header>
-
+          <h1><%= article.title %></h1>
+          <p class="lede"><%= article.excerpt %></p>
+          <p class="cms-byline">
+<% if (article.author) { %><span>By <%= article.author %></span><% } %>
+            <span><% if (article.published_at) { %><time datetime="<%= new Date(article.published_at).toISOString() %>"><%= articleDate(article) %></time><% } else { %><%= articleDate(article) %><% } %></span>
+<% if (changed) { %><span>Updated <time datetime="<%= new Date(changed).toISOString() %>"><%= articleDate({ published_at: changed }) %></time></span><% } %>
+            <span><%= readingTime(article.content_html) %> min read</span>
+          </p>
+        </header>
 <% if (article.image) { -%>
-      <img class="cms-cover" src="<%= article.image.url %>" alt="<%= article.image_alt %>" width="<%= article.image.width %>" height="<%= article.image.height %>" fetchpriority="high">
+<%- include('../partials/cover', { image: article.image, alt: article.image_alt, sizes: '(min-width: 1000px) 580px, 100vw' }) %>
 <% } -%>
+      </div>
 
-      <div class="cms-article">
-<% if (headings.length >= 3) { -%>
-        <nav class="cms-toc" aria-label="In this article">
-          <p><b>In this article</b></p>
-          <ol>
-<% headings.forEach((heading) => { -%>
-            <li><a href="#<%= heading.id %>"><%= heading.text %></a></li>
-<% }); -%>
-          </ol>
-        </nav>
+      <div class="article-page<%= hasToc ? '' : ' article-page--brief' %>">
+<% if (hasToc) { -%>
+<%- include('../partials/toc', { headings, label: 'In this article' }) %>
 <% } -%>
-        <div class="cms-body"><%- bodyHtml %></div>
-<% if (article.tags.length) { -%>
-        <p class="cms-tags"><% article.tags.forEach((tag) => { %><span class="tag"><%= tag %></span> <% }); %></p>
+        <div class="article-main">
+          <div class="cms-body"><%- bodyHtml %></div>
+<% if (linked.length) { -%>
+          <section class="cms-live">
+            <h2>Events in this story</h2>
+            <p>Dates and registration as they stand now, whatever the story said when it was written.</p>
+            <ul class="cms-links">
+<% linked.forEach((ev) => { -%>
+              <li><a href="/events/<%= ev.slug %>"><%= ev.title %></a> <small><%= longDate(ev) %> · <%= status(ev) %></small></li>
+<% }); -%>
+            </ul>
+          </section>
+<% } if (article.tags.length) { -%>
+          <p class="cms-tags"><% article.tags.forEach((tag) => { %><span class="tag"><%= tag %></span> <% }); %></p>
 <% } -%>
 <%- include('../partials/share', { links: shareLinks('/news/' + article.slug, article.title) }) %>
-        <p><a class="link-arrow link-arrow--back" href="/news"><svg width="17" height="17" aria-hidden="true"><use href="#i-arrow-left"/></svg> Return to News</a></p>
+          <p><a class="link-arrow link-arrow--back" href="/news"><svg width="17" height="17" aria-hidden="true"><use href="#i-arrow-left"/></svg> Return to News</a></p>
+        </div>
       </div>
     </div>
   </article>
@@ -62,6 +76,7 @@
     </div>
   </section>
 <% } -%>
+<%- include('../partials/join-band') %>
 </main>
 <%- include('../partials/footer') %>
 <script src="/js/script.js" defer></script>

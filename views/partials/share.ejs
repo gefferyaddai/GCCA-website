@@ -1,5 +1,8 @@
-      <p class="cms-share"><span>Share</span>
+      <div class="cms-share"><span>Share</span>
+        <button type="button" data-share hidden>Share from this device</button>
+        <button type="button" data-copy-link hidden>Copy link</button>
 <% links.forEach((link) => { -%>
         <a href="<%= link.href %>" target="_blank" rel="noopener noreferrer"><%= link.name %></a>
 <% }); -%>
-      </p>
+        <span class="cms-share__status" role="status"></span>
+      </div>

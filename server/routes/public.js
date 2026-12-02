@@ -7,7 +7,7 @@ const articles = require('../services/article.service');
 const settings = require('../services/settings.service');
 const { findRedirect } = require('../services/content.service');
 const { eventHead, articleHead, sitemapXml } = require('../services/seo.service');
-const { clientEvent } = require('../view-helpers');
+const { clientEvent, readingTime } =require('../view-helpers');
 const { withHeadingIds } = require('../utils');
 
 const router = express.Router();
@@ -49,17 +49,26 @@ router.get('/events', async (req, res) => {
 });
 
 async function renderEvent(res, event, preview = false) {
-  const [related, options] = await Promise.all([events.related(event.id), settings.get()]);
+  const [related, options, stories] = await Promise.all([
+    events.related(event.id), settings.get(), articles.mentioning('/events/' + event.slug)]);
+  const titled = (title, text) => (text && !text.startsWith('<h2>') ? `<h2>${title}</h2>` : '') + text;
+  const body = titled('How it went', event.recap_html) + titled('About this event', event.description_html);
+  const { html, headings } = withHeadingIds(body);
   res.render('events/detail', {
-    event, related, preview, contactEmail: options.contactEmail,
+    event, related, stories, headings, bodyHtml: html, minutes: body ? readingTime(body) : 0,
+    preview, contactEmail: options.contactEmail,
     head: eventHead({ ...event, noindex: preview || event.noindex }),
   });
 }
 
 async function renderArticle(res, article, preview = false) {
   const { html, headings } = withHeadingIds(article.content_html);
+  /* The events a story links to, shown with today's date and status beside its own words. */
+  const slugs = [...article.content_html.matchAll(/href="\/events\/([a-z0-9-]+)"/g)].map((match) => match[1]);
+  const [related, linked] = await Promise.all([
+    articles.related(article), slugs.length ? events.publicBySlugs(slugs) : []]);
   res.render('news/detail', {
-    article, headings, bodyHtml: html, preview, related: await articles.related(article),
+    article, headings, bodyHtml: html, preview, related, linked,
     head: articleHead({ ...article, noindex: preview || article.noindex }),
   });
 }

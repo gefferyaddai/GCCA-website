@@ -1,7 +1,7 @@
 /* Wording and formatting shared by the public templates. */
 
 const { absoluteUrl } = require('../lib/seo/metadata');
-const { formatDate, localDay, plainText } = require('./utils');
+const { formatDate, localDay, plainText, modifiedAt } = require('./utils');
 
 const money = (value) => '$' + Number(value || 0).toLocaleString('en-CA');
 
@@ -43,6 +43,29 @@ function freeUnderNote(ev) {
   return ev.meal_price ? 'Meal ' + money(ev.meal_price) + ' · ' + note : note;
 }
 
+const venueKnown = (ev) => Boolean(ev.venue) && !/to be (confirmed|announced)|^tb[acd]$/i.test(ev.venue.trim());
+const directionsHref = (ev) => 'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent([ev.venue, ev.address || 'Calgary, AB'].join(', '));
+
+/* What an event costs, in full. Nothing is said about a price that was never
+   announced once the event is over, and an unknown price is never called free. */
+function costText(ev) {
+  const price = pricing(ev);
+  if (price === 'tba') return ev.past ? '' : 'To be confirmed';
+  if (price === 'free') return ev.past ? 'Free' : 'Free with RSVP';
+  const ages = (text) => (text ? ' (' + text + ')' : '');
+  return 'Adults' + ages(ev.adult_ages) + ' ' + money(ev.adult_price) +
+    ' · Children' + ages(ev.youth_ages) + ' ' + (ev.youth_price ? money(ev.youth_price) : 'free') +
+    (ev.free_under && !ev.meal_price ? ' · ' + (ev.free_under - 1) + ' and under free' : '');
+}
+const mealText = (ev) => (!ev.meal_price ? '' : money(ev.meal_price) +
+  (ev.free_under ? ' · ' + (ev.free_under - 1) + ' and under eat free' : ''));
+
+/* True when the event is over but its description was last saved before it was,
+   so it may still speak of the event as something to come. */
+const writtenBefore = (ev) => Boolean(ev.past && ev.description_html &&
+  localDay(ev.updated_at) <= localDay(ev.ends_at || ev.starts_at));
+
 const registerHref = (ev) => ev.registration_url ||
   '/events?event=' + encodeURIComponent(ev.registration_key) + '#register';
 
@@ -70,9 +93,14 @@ const clientEvent = (ev) => ({
 /* JSON inside a <script> tag: "<" is escaped so text cannot close it. */
 const inlineJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 
+/* Uploads have a smaller copy, 900 px on its longer side; pictures that ship with the site do not. */
+const srcset = (image) => (image.card_url === image.url ? '' : image.card_url + ' ' +
+  Math.round(image.width * Math.min(1, 900 / Math.max(image.width, image.height))) + 'w, ' + image.url + ' ' + image.width + 'w');
+
 const articleDate = (a) => (a.published_at
   ? formatDate(a.published_at, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Not published yet');
-const readingTime = (html) => Math.max(1, Math.round(plainText(html).split(' ').length / 220));
+/* 200 words a minute, counting headings and tables but not markup or link addresses. */
+const readingTime = (html) => Math.max(1, Math.ceil(plainText(html).split(' ').length / 200));
 
 const shareLinks = (path, title) => {
   const url = encodeURIComponent(absoluteUrl(path));
@@ -86,5 +114,6 @@ const shareLinks = (path, title) => {
 
 module.exports = {
   money, eventTitle, pricing, CTA, longDate, shortDate, timeText, where, freeUnderNote, registerHref,
-  clientEvent, inlineJson, articleDate, readingTime, shareLinks, formatDate,
+  srcset, venueKnown, directionsHref, costText, mealText, writtenBefore,
+  clientEvent, inlineJson, articleDate, modifiedAt, readingTime, shareLinks, formatDate,
 };

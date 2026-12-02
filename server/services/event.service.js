@@ -31,7 +31,9 @@ const publicBySlug = (slug) => one(`${SELECT} WHERE e.status = 'published' AND e
 const related = (id, limit = 3) => rows(
   `${SELECT} WHERE e.status = 'published' AND e.lifecycle = 'scheduled' AND NOT e.on_call AND NOT ${PAST}
      AND e.id <> $1 ORDER BY e.starts_at LIMIT $2`, [id, limit]);
-const forCheckout = (key) => one(`${SELECT} WHERE e.status = 'published' AND e.registration_key = $1`, [key]);
+const publicBySlugs = (slugs) => rows(
+  `${SELECT} WHERE e.status = 'published' AND e.slug = ANY($1::text[]) ORDER BY e.starts_at, e.id`, [slugs]);
+const forCheckout =(key) => one(`${SELECT} WHERE e.status = 'published' AND e.registration_key = $1`, [key]);
 const sitemap = () => rows(
   "SELECT slug, updated_at FROM events WHERE status = 'published' AND NOT noindex AND NOT on_call ORDER BY starts_at");
 
@@ -152,5 +154,5 @@ const setLifecycle = (id, user, lifecycle) => transaction(async (db) => {
 });
 
 module.exports = {
-  publicList, publicBySlug, related, forCheckout, sitemap, list, get, save, setStatus, setLifecycle,
+  publicList, publicBySlug, publicBySlugs, related, forCheckout, sitemap, list, get, save, setStatus, setLifecycle,
 };

@@ -19,7 +19,7 @@ flattened. Two items never share an address; the second gets `-2`.
 
 ## Event data that is left out
 
-Events with a tentative, month-only or "as required" date get no `Event` data, so Google never
+Members-only events, and those with a tentative, month-only or "as required" date, get no `Event` data, so Google never
 shows an uncertain date as firm. Offers are omitted when the price is unannounced or registration is closed.
 
 `Event` data is now on each event's own page and no longer on `/events`, where it used to be

@@ -176,6 +176,75 @@ test('public pages: search, past events, no sideways scrolling on a phone', asyn
   }
 });
 
+test('a table survives the editor, and rows can be added', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/admin/news?search=season');
+  await page.getByRole('link', { name: /2026–2027 community season/ }).first().click();
+  const editor = page.locator('.ql-editor');
+  await expect(editor.locator('tr')).toHaveCount(9);
+  await editor.locator('td', { hasText: 'May 22, 2027' }).click();
+  await page.getByRole('button', { name: 'Add table row' }).click();
+  await expect(editor.locator('tr')).toHaveCount(10);
+  await editor.locator('tr').last().locator('td').first().click();
+  await page.getByRole('button', { name: 'Delete table row' }).click();
+  await expect(editor.locator('tr')).toHaveCount(9);
+  await editor.locator('td', { hasText: 'May 22, 2027' }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' (Sat)');
+  const saved = page.waitForResponse((res) => res.request().method() === 'PATCH');
+  await page.getByRole('button', { name: /^(Save|Update)/ }).first().click();
+  expect((await saved).status()).toBe(200);
+  await page.goto('/news/whats-coming-up-this-season');
+  await expect(page.locator('.cms-body th')).toHaveCount(3);
+  await expect(page.locator('.cms-body tbody tr')).toHaveCount(8);
+  await expect(page.locator('.cms-body td', { hasText: '(Sat)' })).toHaveCount(1);
+});
+
+test('long pages: every width, contents, copy link, flyer viewer and register bar', async ({ page, context }) => {
+  test.setTimeout(180000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/sitemap.xml');
+  const paths = [...(await page.content()).matchAll(/\/((?:events|news)\/[a-z0-9-]+)/g)].map((match) => '/' + match[1]);
+  const pages = [...new Set(paths)];
+  expect(pages.length).toBeGreaterThanOrEqual(20);
+  for (const path of pages) {
+    await page.goto(path);
+    for (const width of [360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 850 });
+      expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
+    }
+  }
+
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('/news/whats-coming-up-this-season');
+  const toc = page.locator('[data-toc]');
+  await expect(toc).not.toHaveAttribute('open', '');
+  await toc.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await toc.getByRole('link').nth(3).click();
+  await expect(page).toHaveURL(/#/);
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page.locator('.cms-share__status')).toHaveText('Link copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://gccacalgary.com/news/whats-coming-up-this-season');
+
+  await page.goto('/events/taste-of-guyana');
+  await expect(page.locator('[data-event-bar]')).toHaveCount(0);
+  await page.locator('.cms-flyers button').first().click();
+  await expect(page.locator('#lightbox img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lightbox')).toBeHidden();
+
+  /* Called as needed, so it stays open on any date. */
+  await page.goto('/events/special-general-meeting');
+  const bar = page.locator('[data-event-bar]');
+  await expect(bar).toBeHidden();
+  await page.locator('.cms-share').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo({ top: document.querySelector('[data-main-cta]').getBoundingClientRect().bottom + scrollY + 20, behavior: 'instant' }));
+  await expect(bar).toBeVisible();
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(bar).toBeHidden();
+});
+
 test('dashboard works on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await signIn(page);
