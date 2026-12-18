@@ -1,7 +1,7 @@
 # Long-form content update
 
 Puts the text of `docs/seo/events.md` (11) and `docs/seo/news.md` (9) into the records that already
-exist, matched by address. **It has not been applied to the live database.**
+exist, matched by address. **Applied to the live database on 2 December 2026**: all 20 records.
 
 ## What changes
 
@@ -16,7 +16,7 @@ No database migration is needed.
 ## Result for each record
 
 `review/DRY-RUN.md` is a read-only comparison with the live database on 2 December 2026:
-all 20 matched, 0 need review, 0 unmatched. All 20 were updated in the local test database only.
+all 20 matched, 0 need review, 0 unmatched. A check after the import found all 20 up to date.
 `special-general-meeting` is live but has no draft, so it stays as it is.
 
 ## Differences from the drafts
@@ -47,7 +47,7 @@ npm run content:restore -- --host=<host> --file=backups/<file>.json
 Restoring skips anything edited in the dashboard since. Restore the text before rolling back the code.
 Pages are cached for up to a minute.
 
-## For GCCA to check before applying
+## For GCCA to check
 
 - The season guide says the original announcement listed eight dates. The original had seven, without the February meeting.
 - The live AGM record has a $5 meal; the AGM draft does not mention it. The page still shows it in the details.

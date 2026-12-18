@@ -38,9 +38,10 @@ Landscape. The heading row repeats on every page.
 
 ## Limited seating
 
-`SEAT_LIMITS` at the top of `Code.gs` caps an event's seats. Each adult and child
-takes one, added up from the **Adults** and **Children** columns of the event's
-tab. A registration that would go over the limit is refused before anything is
+An event's seats are capped by filling in **Seats** on it in the dashboard. The
+script reads the list from `https://gccacalgary.com/api/seat-limits` every few
+minutes, so no redeploy is needed. Each adult and child takes one seat, added up
+from the **Adults** and **Children** columns of the event's tab. A registration that would go over the limit is refused before anything is
 saved, and the site shows the seats left and closes the form at zero.
 
 The tab is the count, so the executive can manage it directly:
@@ -49,10 +50,17 @@ The tab is the count, so the executive can manage it directly:
   come back within about a minute.
 - **Someone registers by phone or at the door:** add a row. It takes seats.
 
-**Adding a limit to another event:** add it to `SEAT_LIMITS` with the event's
-exact tab name, fill in **Seats** on the event in the dashboard, and deploy a
-new version. On an event with a price, a row marked *Awaiting payment* holds its
-seats until someone deletes it, even if that person never finishes paying.
+On an event with a price, a row marked *Awaiting payment* holds its seats until
+someone deletes it, even if that person never finishes paying.
+
+**Checking a count:** run **`checkSeatLimits`** from the editor. It lists each
+limited event, the tab it counts and how many seats are taken.
+
+**Renaming an event after people register:** the tab name comes from the
+event's title (plus *(Members only)* and the year), so a new title starts a new,
+empty tab and the count restarts. Avoid it, or add the event to `SEAT_LIMITS` in
+`Code.gs` with the old tab name and deploy a new version. Entries there win over
+the dashboard.
 
 ---
 

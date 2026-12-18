@@ -90,6 +90,19 @@ const clientEvent = (ev) => ({
   ages: { adult: ev.adult_ages, youth: ev.youth_ages },
 });
 
+/* The tab a registration lands on in the events spreadsheet. Must stay in step
+   with eventTabName in apps-script/Code.gs: the form posts eventTitle as the
+   name and the event's day as the date, and the script makes "Name YYYY". */
+const sheetTab = (ev) => {
+  const year = ev.starts_at ? localDay(ev.starts_at).slice(0, 4) : '';
+  const label = eventTitle(ev) + (year ? ' ' + year : '');
+  return label.replace(/[[\]:*?/\\]/g, '').slice(0, 95).trim();
+};
+
+/* What the Apps Script reads to know which events have limited seating, so the
+   limit set in the dashboard is the only one there is. */
+const seatLimit = (ev) => ({ seats: ev.capacity, tab: sheetTab(ev) });
+
 /* JSON inside a <script> tag: "<" is escaped so text cannot close it. */
 const inlineJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 
@@ -115,5 +128,5 @@ const shareLinks = (path, title) => {
 module.exports = {
   money, eventTitle, pricing, CTA, longDate, shortDate, timeText, where, freeUnderNote, registerHref,
   srcset, venueKnown, directionsHref, costText, mealText, writtenBefore,
-  clientEvent, inlineJson, articleDate, modifiedAt, readingTime, shareLinks, formatDate,
+  clientEvent, sheetTab, seatLimit, inlineJson, articleDate, modifiedAt, readingTime, shareLinks, formatDate,
 };

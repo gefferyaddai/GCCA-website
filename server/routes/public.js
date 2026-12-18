@@ -7,7 +7,7 @@ const articles = require('../services/article.service');
 const settings = require('../services/settings.service');
 const { findRedirect } = require('../services/content.service');
 const { eventHead, articleHead, sitemapXml } = require('../services/seo.service');
-const { clientEvent, readingTime } =require('../view-helpers');
+const { clientEvent, seatLimit, readingTime } =require('../view-helpers');
 const { withHeadingIds } = require('../utils');
 
 const router = express.Router();
@@ -46,6 +46,17 @@ router.get('/events', async (req, res) => {
     /* Meetings called as needed go last in the registration form. */
     clientEvents: [...open.filter((ev) => !ev.on_call), ...open.filter((ev) => ev.on_call)].map(clientEvent),
   });
+});
+
+/* Read by the Apps Script (seatLimits in apps-script/Code.gs): every upcoming
+   event with a seat limit, by registration key, and the tab its seats are
+   counted from. Nothing here is not already on the public pages. */
+router.get('/api/seat-limits', async (req, res) => {
+  const all = await events.publicList();
+  const limits = {};
+  all.filter((ev) => !ev.past && ev.capacity > 0)
+    .forEach((ev) => { limits[ev.registration_key] = seatLimit(ev); });
+  cache(res).json({ ok: true, events: limits });
 });
 
 async function renderEvent(res, event, preview = false) {

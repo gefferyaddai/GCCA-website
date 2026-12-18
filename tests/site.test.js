@@ -385,6 +385,19 @@ test('checkout charges the database price, with the same fee as before, and refu
   await pay({ type: 'membership', category: 'constructor' }).expect(400);
 });
 
+test('seat limits set in the dashboard reach the forms script, with the tab it counts', async () => {
+  const limited = await make(boss, '/events', eventInput({ title: 'Seat Count Social', membersOnly: true, capacity: 60 }));
+  await make(boss, '/events', eventInput({ title: 'Open Door Social' }));
+  await make(boss, '/events', eventInput({ title: 'Unpublished Social', capacity: 10 }), false);
+
+  const { body } = await visit('/api/seat-limits').expect(200);
+  const key = (await pool.query('SELECT registration_key FROM events WHERE id = $1', [limited.id])).rows[0].registration_key;
+  assert.deepEqual(body.events[key], { seats: 60, tab: 'Seat Count Social (Members only) 2090' });
+  /* Only published, upcoming events with a limit. */
+  assert.ok(Object.values(body.events).every((limit) => limit.seats > 0));
+  assert.ok(!Object.values(body.events).some((limit) => /Open Door|Unpublished/.test(limit.tab)));
+});
+
 test('the home page survives a database fault', async (t) => {
   t.mock.method(pool, 'query', async () => { throw new Error('down'); });
   t.mock.method(console, 'error', () => {});

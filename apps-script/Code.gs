@@ -42,14 +42,26 @@ const SPREADSHEETS = {
    opening the /exec URL shows which version is actually deployed — editing the
    file changes nothing until "New version" is pushed, and this is the only way
    to tell the two apart from outside. */
-const VERSION = '2026-11-07a';
+const VERSION = '2026-12-17a';
 
-/* Events with limited seating, by the slug in js/events-data.js. `tab` is the
-   event's tab in the events spreadsheet, and the seats taken are added up from
-   its Adults and Children columns. So a row added by hand takes seats, and
-   deleting a row or lowering its numbers gives them back. */
+/* Events with limited seating come from the site: fill in **Seats** on the
+   event in the dashboard and this script picks it up within a few minutes, no
+   redeploy. The site answers with each event's registration key, its seat
+   limit, and `tab`, the event's tab in the events spreadsheet. The seats taken
+   are added up from that tab's Adults and Children columns, so a row added by
+   hand takes seats, and deleting a row or lowering its numbers gives them back. */
+const SEAT_LIMITS_URL = 'https://gccacalgary.com/api/seat-limits';
+
+/* How long, in seconds, the list from the site is reused before asking again. */
+const SEAT_LIMITS_CACHE_SECONDS = 300;
+
+/* Overrides, by registration key, and only for when the site's answer is wrong:
+   say a tab was renamed by hand, or the event's title changed after people had
+   registered (the tab name comes from the title, so the count would restart on
+   a new tab). An entry here wins over the site. Normally empty. Changing it
+   needs a new deployment. */
 const SEAT_LIMITS = {
-    'family-christmas-party': { seats: 80, tab: 'Family Christmas Party (Members only) 2026' }
+    // 'some-event': { seats: 60, tab: 'Some Event 2027' }
 };
 
 /* The same largest party the form allows, so a hand-made request cannot book
@@ -265,6 +277,23 @@ function testAlerts() {
     }, 'Members');
 }
 
+/* Run from the editor after deploying, and whenever a count looks wrong. Lists
+   every limited event the script knows about, the tab it counts, and whether
+   that tab exists yet. The first run also asks Google for permission to read
+   the site, which the live web app needs. Writes nothing. */
+function checkSeatLimits() {
+    CacheService.getScriptCache().removeAll(['seatLimits', 'seats']);
+    const limits = seatLimits();
+    const book = bookFor('events');
+    const lines = Object.keys(limits).map(slug => {
+        const limit = limits[slug];
+        const sheet = book.getSheetByName(limit.tab);
+        return slug + ': ' + limit.seats + ' seats, tab "' + limit.tab + '" '
+            + (sheet ? '— ' + seatsTaken(sheet) + ' taken' : '— NOT FOUND (fine if nobody has registered yet)');
+    });
+    console.log(lines.length ? lines.join('\n') : 'No events with limited seating.');
+}
+
 /* ==========================================================================
    Entry points — these run when the site posts a form, not by hand.
    ========================================================================== */
@@ -334,8 +363,49 @@ function doGet(e) {
 /* ==========================================================================
    Limited seating
    ========================================================================== */
+/* Every limited event: the site's list, with SEAT_LIMITS on top.
+
+   If the site cannot be reached, the last list it gave is used, kept in Script
+   Properties, so a site outage never lifts a limit. Only before the site has
+   answered even once would there be nothing to go on. */
+function seatLimits() {
+    const cache = CacheService.getScriptCache();
+    let fromSite = null;
+
+    const cached = cache.get('seatLimits');
+    if (cached) fromSite = JSON.parse(cached);
+
+    if (!fromSite) {
+        const props = PropertiesService.getScriptProperties();
+        try {
+            const response = UrlFetchApp.fetch(SEAT_LIMITS_URL, { muteHttpExceptions: true });
+            const body = JSON.parse(response.getContentText());
+            if (response.getResponseCode() !== 200 || !body.ok || !body.events) {
+                throw new Error('answered ' + response.getResponseCode());
+            }
+            fromSite = body.events;
+            props.setProperty('SEAT_LIMITS_LAST_GOOD', JSON.stringify(fromSite));
+            cache.put('seatLimits', JSON.stringify(fromSite), SEAT_LIMITS_CACHE_SECONDS);
+        } catch (err) {
+            console.warn('Seat limits: could not read ' + SEAT_LIMITS_URL + ', using the last list. ' + err);
+            fromSite = JSON.parse(props.getProperty('SEAT_LIMITS_LAST_GOOD') || '{}');
+            /* Short, so the site is tried again soon rather than in five minutes. */
+            cache.put('seatLimits', JSON.stringify(fromSite), 30);
+        }
+    }
+
+    const limits = {};
+    Object.keys(fromSite).forEach(slug => {
+        const limit = fromSite[slug];
+        if (limit && limit.seats > 0 && limit.tab) limits[slug] = { seats: Number(limit.seats), tab: String(limit.tab) };
+    });
+    Object.keys(SEAT_LIMITS).forEach(slug => { limits[slug] = SEAT_LIMITS[slug]; });
+    return limits;
+}
+
 function seatLimitFor(slug) {
-    return Object.prototype.hasOwnProperty.call(SEAT_LIMITS, slug) ? SEAT_LIMITS[slug] : null;
+    const limits = seatLimits();
+    return Object.prototype.hasOwnProperty.call(limits, slug) ? limits[slug] : null;
 }
 
 /* Blank cells and stray text count as nobody, and a negative number cannot hand
@@ -396,8 +466,9 @@ function seatCounts() {
 
     const book = bookFor('events');
     const counts = {};
-    Object.keys(SEAT_LIMITS).forEach(slug => {
-        const limit = SEAT_LIMITS[slug];
+    const limits = seatLimits();
+    Object.keys(limits).forEach(slug => {
+        const limit = limits[slug];
         const taken = seatsTaken(book.getSheetByName(limit.tab));
         counts[slug] = {
             capacity: limit.seats,
